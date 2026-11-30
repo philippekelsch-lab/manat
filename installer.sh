@@ -9,7 +9,7 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 WEB=/var/www/manat
 IP4="$(hostname -I | tr ' ' '\n' | grep -E '^[0-9]+(\.[0-9]+){3}$' | grep -vE '^(10|127|172\.(1[6-9]|2[0-9]|3[01])|192\.168)\.' | head -1)"
 IP6="$(hostname -I | tr ' ' '\n' | grep ':' | grep -viE '^fe80' | head -1)"
-PHPV=8.1
+PHPV=""
 
 # Mise à jour : le domaine est repris de la config nginx existante, sans question.
 # Pour changer le mot de passe de Nathalie : bash installer.sh --mdp
@@ -23,6 +23,11 @@ DOMAINE="${DOMAINE,,}"; DOMAINE="${DOMAINE// /}"
 
 echo; echo "== 1/6 Installation de PHP-FPM (pour le back-office)"
 sudo apt-get update -qq
+# version de PHP du système (8.1 sur Ubuntu 22.04, 8.3 sur 24.04), ou celle déjà installée
+PHPV="$(ls /etc/php 2>/dev/null | sort -V | tail -1)"
+[ -n "$PHPV" ] || PHPV="$(apt-cache depends php-fpm 2>/dev/null | sed -n 's/.*Depends: php\([0-9.]*\)-fpm.*/\1/p' | head -1)"
+[ -n "$PHPV" ] || { echo "Version de PHP introuvable."; exit 1; }
+echo "PHP $PHPV"
 sudo apt-get install -y -qq php$PHPV-fpm php$PHPV-cli php$PHPV-gd php$PHPV-mbstring >/dev/null
 sudo tee /etc/php/$PHPV/fpm/conf.d/99-manat.ini >/dev/null <<'INI'
 upload_max_filesize = 15M
