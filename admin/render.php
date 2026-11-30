@@ -14,15 +14,20 @@ const MANAT_PHOTOS = [
   'atelier-2'        => ['Accueil : galerie, photo 2', 'jpg', 1400],
   'atelier-3'        => ['Accueil : galerie, photo 3 (facultative)', 'jpg', 1400],
   'atelier-4'        => ['Accueil : galerie, photo 4 (facultative)', 'jpg', 1400],
-  'ep-1'             => ['Entreprises et particuliers : photo du haut', 'jpg', 1600],
-  'ep-2'             => ['Entreprises et particuliers : photo « Les bienfaits »', 'jpg', 1400],
-  'ep-3'             => ['Entreprises et particuliers : photo « Pour quels évènements »', 'jpg', 1400],
-  'ep-4'             => ['Entreprises et particuliers : photo « Où et comment »', 'jpg', 1400],
+  'pa-1'             => ['Particuliers : photo du haut', 'jpg', 1600],
+  'pa-2'             => ['Particuliers : photo « Les bienfaits »', 'jpg', 1400],
+  'pa-3'             => ['Particuliers : photo « Pour quels évènements »', 'jpg', 1400],
+  'pa-4'             => ['Particuliers : photo « Où et comment »', 'jpg', 1400],
+  'ep-1'             => ['Entreprises : photo du haut', 'jpg', 1600],
+  'ep-2'             => ['Entreprises : photo « Les bienfaits »', 'jpg', 1400],
+  'ep-3'             => ['Entreprises : photo « Pour quels évènements »', 'jpg', 1400],
+  'ep-4'             => ['Entreprises : photo « Où et comment »', 'jpg', 1400],
 ];
 /* Pages publiques : clé => [fichier, libellé du menu]. L'accueil est toujours affiché. */
 const MANAT_PAGES = [
   'accueil'   => ['index.html', 'Accueil'],
-  'ep'        => ['entreprise-et-particulier.html', 'Entreprises et particuliers'],
+  'pa'        => ['particuliers.html', 'Particuliers'],
+  'ep'        => ['entreprises.html', 'Entreprises'],
   'agenda'    => ['agenda.html', 'Agenda'],
   'cadeaux'   => ['bons-cadeaux.html', 'Bons cadeaux'],
   'galerie'   => ['galerie.html', 'Galerie'],
@@ -30,10 +35,26 @@ const MANAT_PAGES = [
   'devis'     => ['devis.html', 'Demander un devis'],
 ];
 /* Listes de blocs : section => clé de la liste */
+/* Pages « Particuliers » (pa) et « Entreprises » (ep) : mêmes 7 blocs de texte et 4 photos */
+const MANAT_OFFRES = ['pa' => 'Particuliers', 'ep' => 'Entreprises'];
+const MANAT_BLOCS = ['entete', 'formules', 'bienfaits', 'evenements', 'ou', 'faq', 'contact'];
+/* Textes de départ de l'ancienne page commune, pour les distinguer d'un texte modifié */
+const MANAT_ANCIEN = ['titre' => 'Des ateliers céramique pour vos équipes et vos proches', 'lien_accueil' => 'Découvrir les formules entreprises et particuliers'];
+const MANAT_ENTETE = [
+  'pa' => ['titre' => 'Des ateliers céramique pour vos proches', 'lien_accueil' => 'Ateliers pour les particuliers'],
+  'ep' => ['titre' => 'Des ateliers céramique pour vos équipes', 'lien_accueil' => 'Ateliers pour les entreprises']];
 const MANAT_LISTES = ['pourqui' => 'cartes', 'ateliers' => 'cartes', 'deroule' => 'etapes', 'avis' => 'liste',
-  'ep_formules' => 'cartes', 'ep_bienfaits' => 'liste', 'ep_faq' => 'liste', 'agenda' => 'liste', 'cadeaux' => 'offres'];
+  'ep_formules' => 'cartes', 'ep_bienfaits' => 'liste', 'ep_faq' => 'liste',
+  'pa_formules' => 'cartes', 'pa_bienfaits' => 'liste', 'pa_faq' => 'liste', 'agenda' => 'liste', 'cadeaux' => 'offres'];
 
 function manat_defaut(string $dates = 'dates à venir'): array {
+  $d = manat_defaut_base($dates);
+  // la page Particuliers part des mêmes textes que la page Entreprises
+  foreach (MANAT_BLOCS as $b) $d["pa_$b"] = $d["ep_$b"];
+  foreach (MANAT_ENTETE as $k => $v) $d["{$k}_entete"] = array_replace($d["{$k}_entete"], $v);
+  return $d;
+}
+function manat_defaut_base(string $dates): array {
   return [
     'site' => ['titre' => 'MaNat, Terre et liens · Ateliers céramique à Honfleur et Deauville',
                'description' => 'Ateliers de peinture sur céramique artisanale entre proches ou en équipe, à Honfleur, à Deauville ou chez vous. Devis sur demande.'],
@@ -89,7 +110,7 @@ function manat_defaut(string $dates = 'dates à venir'): array {
     ]],
     'ep_contact' => ['titre' => 'Parlons de votre projet', 'texte' => 'Devis sur demande, réponse rapide.', 'bouton' => 'Demander un devis'],
     /* Pages affichées (interrupteurs du back-office) */
-    'pages' => ['ep' => true, 'agenda' => false, 'cadeaux' => false, 'galerie' => false, 'plaquette' => true, 'devis' => true],
+    'pages' => ['pa' => true, 'ep' => true, 'agenda' => false, 'cadeaux' => false, 'galerie' => false, 'plaquette' => true, 'devis' => true],
     'avis_google' => ['lien' => '', 'bouton' => 'Laisser un avis Google'],
     'agenda' => ['titre' => 'Prochains ateliers et séjours',
       'texte' => "Inscrivez-vous en quelques clics. Je vous recontacte pour confirmer votre place.", 'liste' => []],
@@ -113,6 +134,13 @@ function manat_charger(): array {
   $f = MANAT_DATA . '/content.json';
   $c = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
   if (!is_array($c)) $c = manat_defaut();
+  // ancienne page commune « Entreprises et particuliers » : ses textes servent de départ aux deux pages
+  if (isset($c['ep_entete']) && !isset($c['pa_entete'])) {
+    foreach (MANAT_BLOCS as $b) if (isset($c["ep_$b"])) $c["pa_$b"] = $c["ep_$b"];
+    foreach (MANAT_ENTETE as $k => $v) foreach ($v as $ch => $t)
+      if (($c["{$k}_entete"][$ch] ?? null) === MANAT_ANCIEN[$ch]) $c["{$k}_entete"][$ch] = $t;
+    if (isset($c['pages']['ep'])) $c['pages']['pa'] = $c['pages']['ep'];
+  }
   $r = array_replace_recursive(manat_defaut(), $c);
   foreach (MANAT_LISTES as $sec => $l)
     if (isset($c[$sec][$l]) && is_array($c[$sec][$l])) $r[$sec][$l] = array_values($c[$sec][$l]);
@@ -308,8 +336,11 @@ function page_accueil(array $c): string {
     $o .= '<section class="fond"><div class="bloc"><h2>' . h($c['pourqui']['titre']) . '</h2><div class="grille deux">';
     foreach ($c['pourqui']['cartes'] as $k) $o .= '<div class="carte"><h3>' . h($k['titre']) . '</h3>' . paras($k['texte']) . '</div>';
     $o .= '</div>';
-    if (page_active($c, 'ep') && trim($c['ep_entete']['lien_accueil']) !== '')
-      $o .= '<p class="centre"><a class="btn" href="' . MANAT_PAGES['ep'][0] . '">' . h($c['ep_entete']['lien_accueil']) . '</a></p>';
+    $bt = '';
+    foreach (MANAT_OFFRES as $k => $lib)
+      if (page_active($c, $k) && trim($c["{$k}_entete"]['lien_accueil']) !== '')
+        $bt .= '<a class="btn" href="' . MANAT_PAGES[$k][0] . '">' . h($c["{$k}_entete"]['lien_accueil']) . '</a>';
+    if ($bt !== '') $o .= '<p class="centre">' . $bt . '</p>';
     $o .= '</div></section>';
   }
   if ($c['ateliers']['cartes']) {
@@ -349,38 +380,41 @@ function page_accueil(array $c): string {
   return $o . manat_fin($c);
 }
 
-/* ---------- Entreprises et particuliers ---------- */
-function page_ep(array $c): string {
-  $e = $c['ep_entete']; $tel = trim($c['contact']['telephone']);
-  $o = manat_debut($c, 'ep', $e['titre'] . ' · MaNat', $e['description'], 'images/ep-1.jpg');
+/* ---------- Pages Particuliers (pa) et Entreprises (ep) ---------- */
+function page_offre(array $c, string $pg): string {
+  $e = $c["{$pg}_entete"]; $tel = trim($c['contact']['telephone']);
+  $o = manat_debut($c, $pg, $e['titre'] . ' · MaNat', $e['description'], "images/$pg-1.jpg");
   $o .= '<section class="bloc hero"><div><h1>' . h($e['titre']) . '</h1>' . paras($e['texte'])
-      . '<a class="btn" href="' . h(lien_devis($c)) . '">' . h($c['ep_contact']['bouton']) . '</a>'
+      . '<a class="btn" href="' . h(lien_devis($c)) . '">' . h($c["{$pg}_contact"]['bouton']) . '</a>'
       . ($tel !== '' ? '<a class="btn btn-contour" href="tel:' . h(tel_lien($tel)) . '">' . h($tel) . '</a>' : '')
-      . '</div>' . img_tag('ep-1', 'Atelier céramique MaNat en groupe') . '</section>';
-  $f = $c['ep_formules'];
+      . '</div>' . img_tag("$pg-1", 'Atelier céramique MaNat en groupe') . '</section>';
+  $f = $c["{$pg}_formules"];
   if ($f['cartes'] || trim($f['texte']) !== '') {
     $o .= '<section class="fond"><div class="bloc"><h2>' . h($f['titre']) . '</h2>' . paras($f['texte']) . '<div class="grille deux">';
     foreach ($f['cartes'] as $k) $o .= '<div class="carte">' . ($k['prix'] !== '' ? '<span class="prix">' . h($k['prix']) . '</span>' : '') . '<h3>' . h($k['titre']) . '</h3>' . paras($k['texte']) . '</div>';
     $o .= '</div></div></section>';
   }
-  $b = $c['ep_bienfaits'];
+  $b = $c["{$pg}_bienfaits"];
   if ($b['liste'] || trim($b['texte']) !== '') {
     $t = '<h2 style="text-align:left">' . h($b['titre']) . '</h2>' . paras($b['texte']) . '<ul class="bienfaits">';
     foreach ($b['liste'] as $k) $t .= '<li>' . ($k['titre'] !== '' ? '<h3>' . h($k['titre']) . '</h3>' : '') . paras($k['texte']) . '</li>';
-    $o .= '<section class="bloc">' . deux(img_tag('ep-2', 'Les bienfaits d’un atelier céramique'), $t . '</ul>') . '</section>';
+    $o .= '<section class="bloc">' . deux(img_tag("$pg-2", 'Les bienfaits d’un atelier céramique'), $t . '</ul>') . '</section>';
   }
-  $v = $c['ep_evenements'];
-  if (trim($v['texte']) !== '') $o .= '<section class="fond-sauge"><div class="bloc">' . deux(img_tag('ep-3', 'Atelier céramique lors d’un évènement'), '<h2 style="text-align:left">' . h($v['titre']) . '</h2>' . paras($v['texte'])) . '</div></section>';
-  $w = $c['ep_ou'];
-  if (trim($w['texte']) !== '') $o .= '<section class="bloc">' . deux(img_tag('ep-4', 'Lieu d’atelier céramique MaNat'), '<h2 style="text-align:left">' . h($w['titre']) . '</h2>' . paras($w['texte'])) . '</section>';
-  if ($c['ep_faq']['liste']) {
-    $o .= '<section class="fond"><div class="bloc"><h2>' . h($c['ep_faq']['titre']) . '</h2><div class="faq">';
-    foreach ($c['ep_faq']['liste'] as $q) $o .= '<details><summary>' . h($q['question']) . '</summary>' . paras($q['reponse']) . '</details>';
+  $v = $c["{$pg}_evenements"];
+  if (trim($v['texte']) !== '') $o .= '<section class="fond-sauge"><div class="bloc">' . deux(img_tag("$pg-3", 'Atelier céramique lors d’un évènement'), '<h2 style="text-align:left">' . h($v['titre']) . '</h2>' . paras($v['texte'])) . '</div></section>';
+  $w = $c["{$pg}_ou"];
+  if (trim($w['texte']) !== '') $o .= '<section class="bloc">' . deux(img_tag("$pg-4", 'Lieu d’atelier céramique MaNat'), '<h2 style="text-align:left">' . h($w['titre']) . '</h2>' . paras($w['texte'])) . '</section>';
+  if ($c["{$pg}_faq"]['liste']) {
+    $o .= '<section class="fond"><div class="bloc"><h2>' . h($c["{$pg}_faq"]['titre']) . '</h2><div class="faq">';
+    foreach ($c["{$pg}_faq"]['liste'] as $q) $o .= '<details><summary>' . h($q['question']) . '</summary>' . paras($q['reponse']) . '</details>';
     $o .= '</div></div></section>';
   }
-  $o .= manat_contact($c, $c['ep_contact']['titre'], $c['ep_contact']['texte'], $c['ep_contact']['bouton']);
+  $o .= manat_contact($c, $c["{$pg}_contact"]['titre'], $c["{$pg}_contact"]['texte'], $c["{$pg}_contact"]['bouton']);
   return $o . manat_fin($c);
 }
+
+function page_pa(array $c): string { return page_offre($c, 'pa'); }
+function page_ep(array $c): string { return page_offre($c, 'ep'); }
 
 /* ---------- Agenda ---------- */
 function page_agenda(array $c): string {
@@ -461,7 +495,8 @@ function page_devis(array $c): string {
     foreach ($opts as $i => $v) $s .= '<label><input type="radio" name="' . $nom . '" value="' . h($v) . '"' . ($req && $i === 0 ? ' required' : '') . '> ' . h($v) . '</label>';
     return $s . '</div>';
   };
-  $formules = array_map(fn($f) => $f['titre'], $c['ep_formules']['cartes'] ?: $c['ateliers']['cartes']);
+  $formules = array_values(array_unique(array_filter(array_map(fn($f) => trim($f['titre']), array_merge($c['pa_formules']['cartes'], $c['ep_formules']['cartes'])))));
+  if (!$formules) $formules = array_map(fn($f) => $f['titre'], $c['ateliers']['cartes']);
   $formules[] = 'Je ne sais pas encore';
   $o .= '<section class="bloc etroit"><h1 style="text-align:center">' . h($d['titre']) . '</h1>' . paras($d['texte'])
       . '<form method="post" action="/envoyer" class="carte"><input type="hidden" name="type" value="devis">'
@@ -510,13 +545,17 @@ function page_plaquette(array $c): string {
 
 /* Écrit les pages affichées et retire les pages masquées */
 function manat_generer(array $c): void {
-  $fns = ['accueil' => 'page_accueil', 'ep' => 'page_ep', 'agenda' => 'page_agenda', 'cadeaux' => 'page_cadeaux',
+  $fns = ['accueil' => 'page_accueil', 'pa' => 'page_pa', 'ep' => 'page_ep', 'agenda' => 'page_agenda', 'cadeaux' => 'page_cadeaux',
           'galerie' => 'page_galerie', 'devis' => 'page_devis', 'plaquette' => 'page_plaquette'];
   foreach (MANAT_PAGES as $k => [$f]) {
     $p = MANAT_WEB . '/' . $f;
     if (page_active($c, $k)) { file_put_contents($p . '.tmp', $fns[$k]($c)); rename($p . '.tmp', $p); }
     elseif (is_file($p)) unlink($p);
   }
+  // ancienne adresse de la page commune : renvoie vers l'accueil
+  $old = MANAT_WEB . '/entreprise-et-particulier.html';
+  if (is_file($old) || is_file(MANAT_WEB . '/index.html'))
+    file_put_contents($old, '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><link rel="canonical" href="./"><title>MaNat</title><a href="./">MaNat</a>');
 }
 
 /* php render.php --init : crée le contenu de départ (reprend les dates déjà saisies) et génère les pages */

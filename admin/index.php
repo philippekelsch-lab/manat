@@ -24,6 +24,10 @@ const CHAMPS = [
   'ep_formules' => ['titre' => 120, 'texte' => 1500], 'ep_bienfaits' => ['titre' => 120, 'texte' => 1500],
   'ep_evenements' => ['titre' => 120, 'texte' => 3000], 'ep_ou' => ['titre' => 120, 'texte' => 3000],
   'ep_faq' => ['titre' => 120], 'ep_contact' => ['titre' => 120, 'texte' => 1000, 'bouton' => 60],
+  'pa_entete' => ['titre' => 200, 'texte' => 2000, 'lien_accueil' => 100, 'description' => 300],
+  'pa_formules' => ['titre' => 120, 'texte' => 1500], 'pa_bienfaits' => ['titre' => 120, 'texte' => 1500],
+  'pa_evenements' => ['titre' => 120, 'texte' => 3000], 'pa_ou' => ['titre' => 120, 'texte' => 3000],
+  'pa_faq' => ['titre' => 120], 'pa_contact' => ['titre' => 120, 'texte' => 1000, 'bouton' => 60],
   'avis_google' => ['lien' => 400, 'bouton' => 60],
   'agenda' => ['titre' => 120, 'texte' => 1500],
   'cadeaux' => ['titre' => 120, 'texte' => 1500, 'comment' => 1500, 'validite' => 3],
@@ -39,12 +43,15 @@ const LISTES = [
   'ep_formules' => ['cartes', ['titre' => 120, 'prix' => 80, 'texte' => 2000]],
   'ep_bienfaits' => ['liste', ['titre' => 120, 'texte' => 600]],
   'ep_faq' => ['liste', ['question' => 200, 'reponse' => 1500]],
+  'pa_formules' => ['cartes', ['titre' => 120, 'prix' => 80, 'texte' => 2000]],
+  'pa_bienfaits' => ['liste', ['titre' => 120, 'texte' => 600]],
+  'pa_faq' => ['liste', ['question' => 200, 'reponse' => 1500]],
   'agenda' => ['liste', ['id' => 12, 'titre' => 120, 'date' => 120, 'lieu' => 120, 'prix' => 80, 'places' => 4, 'paiement' => 400, 'texte' => 1500]],
   'cadeaux' => ['offres', ['titre' => 120, 'prix' => 80, 'texte' => 1000, 'paiement' => 400]],
 ];
-const MAXI = ['pourqui' => 3, 'ateliers' => 6, 'deroule' => 6, 'avis' => 4, 'ep_formules' => 6, 'ep_bienfaits' => 6, 'ep_faq' => 10, 'agenda' => 12, 'cadeaux' => 6];
+const MAXI = ['pourqui' => 3, 'ateliers' => 6, 'deroule' => 6, 'avis' => 4, 'ep_formules' => 6, 'ep_bienfaits' => 6, 'ep_faq' => 10, 'pa_formules' => 6, 'pa_bienfaits' => 6, 'pa_faq' => 10, 'agenda' => 12, 'cadeaux' => 6];
 const ETATS = ['nouvelle' => 'Nouvelle', 'traitee' => 'Traitée', 'annulee' => 'Annulée'];
-function retirable(string $n): bool { return str_starts_with($n, 'atelier-') || str_starts_with($n, 'ep-'); }
+function retirable(string $n): bool { return str_starts_with($n, 'atelier-') || str_starts_with($n, 'ep-') || str_starts_with($n, 'pa-'); }
 
 function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 function propre($v, int $max): string {
@@ -254,7 +261,7 @@ button.petit.lien{border:0;text-decoration:underline}
   <p>Ouvrez une partie, modifiez ce que vous voulez, puis cliquez sur <b>Enregistrer</b> en bas de l'écran. Un bloc laissé vide n'apparaît pas sur le site. Laissez une ligne vide entre deux paragraphes.</p>
   <?php $nouv = count(array_filter(manat_demandes(), fn($d) => ($d['statut'] ?? '') === 'nouvelle')); ?>
   <?php if ($nouv): ?><p class="ok"><a href="#demandes"><b><?= $nouv ?> nouvelle<?= $nouv > 1 ? 's' : '' ?> demande<?= $nouv > 1 ? 's' : '' ?></b> à traiter (devis ou inscriptions)</a></p><?php endif; ?>
-  <nav><a href="#pages">Pages du site</a><a href="#demandes">Demandes reçues<?= $nouv ? " ($nouv)" : '' ?></a><a href="#photos">Photos</a><a href="#accueil">Accueil</a><a href="#ep">Entreprises et particuliers</a><a href="#p-agenda">Agenda</a><a href="#p-cadeaux">Bons cadeaux</a><a href="#bons">Bons émis</a><a href="#p-galerie">Galerie</a><a href="#p-devis">Formulaire de devis</a><a href="#p-plaquette">Plaquette</a></nav>
+  <nav><a href="#pages">Pages du site</a><a href="#demandes">Demandes reçues<?= $nouv ? " ($nouv)" : '' ?></a><a href="#photos">Photos</a><a href="#accueil">Accueil</a><a href="#pa">Particuliers</a><a href="#ep">Entreprises</a><a href="#p-agenda">Agenda</a><a href="#p-cadeaux">Bons cadeaux</a><a href="#bons">Bons émis</a><a href="#p-galerie">Galerie</a><a href="#p-devis">Formulaire de devis</a><a href="#p-plaquette">Plaquette</a></nav>
 
   <form method="post" enctype="multipart/form-data" id="principal">
   <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
@@ -329,22 +336,24 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
     <?= champ('c[site][description]', 'Description affichée dans Google', $c['site']['description'], 300, 'Une ou deux phrases, 160 caractères idéalement.', true) ?>
   </div></details>
 
-  <h2 class="page" id="ep">Page « Entreprises et particuliers »</h2>
-  <p class="aide">Les 4 photos de cette page se changent dans la partie Photos, en haut. <a href="../<?= MANAT_PAGES['ep'][0] ?>" target="_blank" rel="noopener">Voir la page</a></p>
-  <?= panneau($c, 'ep-entete', 'En-tête', 'ep_entete', [
+  <?php foreach (MANAT_OFFRES as $k => $lib): ?>
+  <h2 class="page" id="<?= $k ?>">Page « <?= $lib ?> »</h2>
+  <p class="aide">Les 4 photos de cette page se changent dans la partie Photos, en haut. <a href="../<?= MANAT_PAGES[$k][0] ?>" target="_blank" rel="noopener">Voir la page</a></p>
+  <?= panneau($c, "$k-entete", 'En-tête', "{$k}_entete", [
         'titre' => ['Grand titre', false, ''], 'texte' => ['Texte sous le titre', true, 'Laissez une ligne vide entre deux paragraphes.'],
         'lien_accueil' => ['Texte du bouton sur la page d’accueil', false, 'Ce bouton, sous « Pour qui ? », mène à cette page. Laissez vide pour le retirer.'],
         'description' => ['Description affichée dans Google', true, '']]) ?>
-  <?= panneau($c, 'ep-formules', 'Les formules', 'ep_formules', ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Introduction (facultative)', true, '']],
+  <?= panneau($c, "$k-formules", 'Les formules', "{$k}_formules", ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Introduction (facultative)', true, '']],
         ['Formule', ['titre' => ['Nom de la formule', false, ''], 'prix' => ['Prix (pastille colorée)', false, 'Facultatif.'], 'texte' => ['Description', true, '']]]) ?>
-  <?= panneau($c, 'ep-bienfaits', 'Les bienfaits', 'ep_bienfaits', ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Introduction (facultative)', true, '']],
+  <?= panneau($c, "$k-bienfaits", 'Les bienfaits', "{$k}_bienfaits", ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Introduction (facultative)', true, '']],
         ['Bienfait', ['titre' => ['Titre', false, ''], 'texte' => ['Texte', true, '']]]) ?>
-  <?= panneau($c, 'ep-evenements', 'Pour quels évènements ?', 'ep_evenements', ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Texte', true, 'Laissez une ligne vide entre deux paragraphes. Vide = partie cachée.']]) ?>
-  <?= panneau($c, 'ep-ou', 'Où et comment ?', 'ep_ou', ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Texte', true, 'Laissez une ligne vide entre deux paragraphes. Vide = partie cachée.']]) ?>
-  <?= panneau($c, 'ep-faq', 'Questions fréquentes', 'ep_faq', ['titre' => ['Titre de la partie', false, '']],
+  <?= panneau($c, "$k-evenements", 'Pour quels évènements ?', "{$k}_evenements", ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Texte', true, 'Laissez une ligne vide entre deux paragraphes. Vide = partie cachée.']]) ?>
+  <?= panneau($c, "$k-ou", 'Où et comment ?', "{$k}_ou", ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Texte', true, 'Laissez une ligne vide entre deux paragraphes. Vide = partie cachée.']]) ?>
+  <?= panneau($c, "$k-faq", 'Questions fréquentes', "{$k}_faq", ['titre' => ['Titre de la partie', false, '']],
         ['Question', ['question' => ['Question', false, ''], 'reponse' => ['Réponse', true, '']]]) ?>
-  <?= panneau($c, 'ep-contact', 'Contact et bouton devis', 'ep_contact', ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Texte', true, ''],
+  <?= panneau($c, "$k-contact", 'Contact et bouton devis', "{$k}_contact", ['titre' => ['Titre de la partie', false, ''], 'texte' => ['Texte', true, ''],
         'bouton' => ['Texte du bouton devis', false, 'Ce bouton mène au formulaire de devis (ou ouvre un e-mail si la page Devis est masquée).']]) ?>
+  <?php endforeach; ?>
 
   <h2 class="page">Autres pages</h2>
   <?= panneau($c, 'p-agenda', 'Agenda des ateliers et séjours', 'agenda', ['titre' => ['Titre de la page', false, ''], 'texte' => ['Introduction', true, '']],
