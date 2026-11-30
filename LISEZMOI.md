@@ -5,7 +5,7 @@ Site d'ateliers de peinture sur céramique (Honfleur, Deauville), avec un back-o
 ## Mise à jour du serveur
 
 ```bash
-cd ~/manat && git pull && bash installer.sh
+mkdir -p ~/manat && curl -fsSL https://codeload.github.com/philippekelsch-lab/manat/tar.gz/main | tar -xz -C ~/manat --strip-components=1 && bash ~/manat/installer.sh
 ```
 
 L'installeur est relançable : les textes, photos, demandes et bons déjà saisis sont conservés (dans `/var/lib/manat` et `/var/www/manat/images`).
