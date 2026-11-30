@@ -1,0 +1,20 @@
+# Site MaNat
+
+Site d'ateliers de peinture sur céramique (Honfleur, Deauville), avec un back-office `/admin` où Nathalie modifie textes, photos, pages affichées, agenda, bons cadeaux et galerie.
+
+## Mise à jour du serveur
+
+```bash
+cd ~/manat && git pull && bash installer.sh
+```
+
+L'installeur est relançable : les textes, photos, demandes et bons déjà saisis sont conservés (dans `/var/lib/manat` et `/var/www/manat/images`).
+Pour changer le mot de passe du back-office : `bash installer.sh --mdp`.
+
+## Fichiers
+
+- `installer.sh` : installe PHP-FPM, copie le code, configure nginx et HTTPS.
+- `admin/render.php` : contenu par défaut et génération des pages HTML statiques.
+- `admin/index.php` : back-office (connexion, édition, annulation, suivi).
+- `admin/actions.php` : actions du suivi (demandes, bons cadeaux, galerie).
+- `admin/envoyer.php` : réception des formulaires publics (devis, inscriptions), adresse `/envoyer`.
