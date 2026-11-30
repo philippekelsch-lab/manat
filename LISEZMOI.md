@@ -18,3 +18,15 @@ Pour changer le mot de passe du back-office : `bash installer.sh --mdp`.
 - `admin/index.php` : back-office (connexion, édition, annulation, suivi).
 - `admin/actions.php` : actions du suivi (demandes, bons cadeaux, galerie).
 - `admin/envoyer.php` : réception des formulaires publics (devis, inscriptions), adresse `/envoyer`.
+- `admin/wallet.php` : billets Wallet & Cie (voir ci-dessous).
+
+## Billets Wallet & Cie
+
+Chaque inscription à l'agenda peut créer un billet pour le téléphone du client (Apple Wallet ou Google Wallet), avec la date, l'heure, le lieu et l'adresse, et un rappel la veille.
+
+1. Nathalie crée son compte sur https://app.walletcie.com et prend l'abonnement Starter.
+2. Elle crée une carte de type « Billet », puis « Créer la clé du site » dans cette carte.
+3. Dans le back-office MaNat, partie « Cartes Wallet », elle colle le code de la carte et la clé (stockés dans `/var/lib/manat/wallet.json`).
+4. Dans l'agenda, chaque atelier reçoit un « Début, pour le billet Wallet » (ex. 14/03/2027 14h00) et, si besoin, une heure de fin et une adresse.
+
+Le lien du billet s'affiche après l'inscription et part par e-mail au client (si le serveur sait envoyer des e-mails). Une inscription marquée « Annulée » annule le billet. Le bouton « Gérer mes cartes Wallet » ouvre l'espace Wallet & Cie.

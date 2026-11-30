@@ -44,7 +44,7 @@ sudo mkdir -p "$WEB/images" "$WEB/admin"
 # la page publique est générée par le back-office ; on garde l'existante si elle est là
 sudo touch "$WEB/index.html"
 # le code du back-office est toujours mis à jour
-for F in index.php render.php envoyer.php actions.php; do
+for F in index.php render.php envoyer.php actions.php wallet.php; do
   sudo cp "$SRC/admin/$F" "$WEB/admin/$F"
   sudo chown root:root "$WEB/admin/$F"; sudo chmod 644 "$WEB/admin/$F"
 done

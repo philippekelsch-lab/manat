@@ -2,6 +2,7 @@
 /* Back-office MaNat : tous les textes, photos, ateliers, étapes, avis et coordonnées du site. */
 declare(strict_types=1);
 require __DIR__ . '/render.php';
+require __DIR__ . '/wallet.php';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('X-Frame-Options: DENY');
@@ -46,7 +47,7 @@ const LISTES = [
   'pa_formules' => ['cartes', ['titre' => 120, 'prix' => 80, 'texte' => 2000]],
   'pa_bienfaits' => ['liste', ['titre' => 120, 'texte' => 600]],
   'pa_faq' => ['liste', ['question' => 200, 'reponse' => 1500]],
-  'agenda' => ['liste', ['id' => 12, 'titre' => 120, 'date' => 120, 'lieu' => 120, 'prix' => 80, 'places' => 4, 'paiement' => 400, 'texte' => 1500]],
+  'agenda' => ['liste', ['id' => 12, 'titre' => 120, 'date' => 120, 'debut' => 20, 'fin' => 5, 'lieu' => 120, 'adresse' => 200, 'prix' => 80, 'places' => 4, 'paiement' => 400, 'texte' => 1500]],
   'cadeaux' => ['offres', ['titre' => 120, 'prix' => 80, 'texte' => 1000, 'paiement' => 400]],
 ];
 const MAXI = ['pourqui' => 3, 'ateliers' => 6, 'deroule' => 6, 'avis' => 4, 'ep_formules' => 6, 'ep_bienfaits' => 6, 'ep_faq' => 10, 'pa_formules' => 6, 'pa_bienfaits' => 6, 'pa_faq' => 10, 'agenda' => 12, 'cadeaux' => 6];
@@ -131,6 +132,11 @@ if ($logged && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['password'
         $r = []; foreach ($champs as $k => $max) $r[$k] = propre($row[$k] ?? '', $max);
         if (implode('', array_diff_key($r, ['id' => 1])) === '') continue;
         if (isset($champs['id']) && !preg_match('/^[a-z0-9]{6,12}$/', $r['id'])) $r['id'] = bin2hex(random_bytes(4));
+        /* Agenda : date et heure précises pour le billet Wallet (« 13/12/2026 14h00 » accepté) */
+        if ($sec === 'agenda') {
+          $saisie = $r['debut']; $r['debut'] = manat_wallet_date($saisie); $r['fin'] = manat_wallet_heure($r['fin']);
+          if ($saisie !== '' && $r['debut'] === '') $err[] = '« ' . $r['titre'] . ' » : date et heure du billet illisibles (écrivez par exemple 13/12/2026 14h00).';
+        }
         foreach (['paiement', 'places'] as $k) if (isset($r[$k]) && $r[$k] !== '') {
           if ($k === 'places') $r[$k] = (string)max(0, (int)$r[$k]);
           elseif (!lien_sur($r[$k])) { $err[] = 'Un lien de paiement ne commence pas par https:// : il a été retiré. Copiez-le en entier depuis votre outil de paiement.'; $r[$k] = ''; }
@@ -243,6 +249,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-vi
 input[type=file]{font-size:15px;max-width:100%}
 .coche{font-weight:400;display:flex;gap:8px;align-items:center;margin-top:6px;font-size:15px}
 button{font:700 17px Arial,sans-serif;background:#c77b58;color:#fff;border:0;border-radius:40px;padding:14px 30px;min-height:50px;cursor:pointer}
+a.bouton{display:inline-block;font:700 17px Arial,sans-serif;background:#c77b58;color:#fff;border-radius:40px;padding:14px 30px;text-decoration:none;margin-right:12px}
 button.lien{background:none;color:#a85f3f;padding:8px 0;text-decoration:underline;font-weight:400;min-height:0}
 button.second{background:#fff;color:#a85f3f;border:2px solid #c77b58}
 .barre{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);box-shadow:0 -2px 14px rgba(90,62,54,.12);padding:12px 16px;display:flex;justify-content:center;gap:18px;align-items:center;flex-wrap:wrap}
@@ -275,7 +282,7 @@ button.petit.lien{border:0;text-decoration:underline}
   <p>Ouvrez une partie, modifiez ce que vous voulez, puis cliquez sur <b>Enregistrer</b> en bas de l'écran. Un bloc laissé vide n'apparaît pas sur le site. Laissez une ligne vide entre deux paragraphes.</p>
   <?php $nouv = count(array_filter(manat_demandes(), fn($d) => ($d['statut'] ?? '') === 'nouvelle')); ?>
   <?php if ($nouv): ?><p class="ok"><a href="#demandes"><b><?= $nouv ?> nouvelle<?= $nouv > 1 ? 's' : '' ?> demande<?= $nouv > 1 ? 's' : '' ?></b> à traiter (devis ou inscriptions)</a></p><?php endif; ?>
-  <nav><a href="#pages">Pages du site</a><a href="#demandes">Demandes reçues<?= $nouv ? " ($nouv)" : '' ?></a><a href="#photos">Photos</a><a href="#accueil">Accueil</a><a href="#pa">Particuliers</a><a href="#ep">Entreprises</a><a href="#p-agenda">Agenda</a><a href="#p-cadeaux">Bons cadeaux</a><a href="#bons">Bons émis</a><a href="#p-galerie">Galerie</a><a href="#p-devis">Formulaire de devis</a><a href="#p-plaquette">Plaquette</a></nav>
+  <nav><a href="#pages">Pages du site</a><a href="#demandes">Demandes reçues<?= $nouv ? " ($nouv)" : '' ?></a><a href="#photos">Photos</a><a href="#accueil">Accueil</a><a href="#pa">Particuliers</a><a href="#ep">Entreprises</a><a href="#p-agenda">Agenda</a><a href="#p-cadeaux">Bons cadeaux</a><a href="#bons">Bons émis</a><a href="#p-galerie">Galerie</a><a href="#p-devis">Formulaire de devis</a><a href="#p-plaquette">Plaquette</a><a href="#wallet">Cartes Wallet</a></nav>
 
   <form method="post" enctype="multipart/form-data" id="principal">
   <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
@@ -369,7 +376,10 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
   <h2 class="page">Autres pages</h2>
   <?= panneau($c, 'p-agenda', 'Agenda des ateliers et séjours', 'agenda', ['titre' => ['Titre de la page', false, ''], 'texte' => ['Introduction', true, '']],
         ['Date', ['id' => ['', 'cache', ''], 'titre' => ['Nom de l\'atelier ou du séjour', false, ''], 'date' => ['Date et heure', false, 'Par exemple « Samedi 14 mars 2027, 14h-17h ».'],
-          'lieu' => ['Lieu', false, ''], 'prix' => ['Prix', false, 'Facultatif.'], 'places' => ['Nombre de places', false, 'Le site affiche les places restantes et passe en « Complet » tout seul. Laissez vide pour ne pas limiter.'],
+          'debut' => ['Début, pour le billet Wallet', false, 'Date et heure en chiffres, par exemple 14/03/2027 14h00. Sert au billet que reçoit chaque inscrit sur son téléphone et au rappel de la veille.'],
+          'fin' => ['Heure de fin (facultatif)', false, 'Par exemple 17h00.'],
+          'lieu' => ['Lieu', false, ''],
+          'adresse' => ['Adresse complète (facultatif)', false, 'Affichée sur le billet, par exemple « 12 rue …, 14600 Honfleur ».'], 'prix' => ['Prix', false, 'Facultatif.'], 'places' => ['Nombre de places', false, 'Le site affiche les places restantes et passe en « Complet » tout seul. Laissez vide pour ne pas limiter.'],
           'paiement' => ['Lien de paiement de l\'acompte (facultatif)', false, 'Lien SumUp, Stripe ou PayPal commençant par https://. Il est proposé après l\'inscription.'],
           'texte' => ['Description', true, '']]],
         'Les inscriptions arrivent dans « Demandes reçues ». Une date passée ? Effacez ses champs pour la retirer.') ?>
@@ -390,14 +400,17 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
 
   <h2 class="page">Suivi</h2>
   <details id="demandes"<?= $nouv ? ' open' : '' ?>><summary><h2>Demandes reçues<?= $nouv ? " ($nouv nouvelle" . ($nouv > 1 ? 's' : '') . ')' : '' ?></h2></summary><div class="corps">
-    <?php $dem = manat_demandes(); if (!$dem): ?><p class="aide">Aucune demande pour le moment. Les demandes de devis et les inscriptions à l'agenda arriveront ici.</p><?php endif; ?>
+    <?php $wallet = manat_wallet(); $dem = manat_demandes(); if (!$dem): ?><p class="aide">Aucune demande pour le moment. Les demandes de devis et les inscriptions à l'agenda arriveront ici.</p><?php endif; ?>
     <?php foreach ($dem as $d): $lib = ['profil' => 'Profil', 'occasion' => 'Occasion', 'formule' => 'Formule', 'personnes' => 'Personnes', 'date' => 'Date souhaitée', 'lieu' => 'Lieu', 'entreprise' => 'Entreprise', 'telephone' => 'Téléphone', 'message' => 'Message']; ?>
       <div class="bloc demande <?= e($d['statut'] ?? '') ?>">
         <h3><?= ($d['type'] ?? '') === 'devis' ? 'Demande de devis' : 'Inscription : ' . e($d['evenement_titre'] ?? '') ?> · <?= e(ETATS[$d['statut'] ?? 'nouvelle'] ?? '') ?></h3>
         <p><b><?= e($d['nom'] ?? '') ?></b> · <a href="mailto:<?= e($d['email'] ?? '') ?>"><?= e($d['email'] ?? '') ?></a> · reçue le <?= e($d['date_envoi'] ?? '') ?></p>
-        <ul class="details"><?php foreach ($lib as $k => $l) if (isset($d[$k]) && (string)$d[$k] !== '') echo '<li><b>' . e($l) . ' :</b> ' . nl2br(e((string)$d[$k])) . '</li>'; ?></ul>
+        <ul class="details"><?php foreach ($lib as $k => $l) if (isset($d[$k]) && (string)$d[$k] !== '') echo '<li><b>' . e($l) . ' :</b> ' . nl2br(e((string)$d[$k])) . '</li>'; ?>
+          <?php if (!empty($d['billet'])): ?><li><b>Billet Wallet :</b> <?= ($d['statut'] ?? '') === 'annulee' ? 'annulé' : 'envoyé' ?> · <a href="<?= e($d['billet']) ?>" target="_blank" rel="noopener">voir le billet</a></li>
+          <?php elseif (!empty($d['billet_erreur'])): ?><li><b>Billet Wallet :</b> pas envoyé (<?= e($d['billet_erreur']) ?>)</li><?php endif; ?></ul>
         <form method="post" class="actions"><input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><input type="hidden" name="id" value="<?= e($d['_id']) ?>">
           <?php foreach (ETATS as $k => $l) if ($k !== ($d['statut'] ?? '')) echo '<button class="petit" name="statut" value="' . $k . '" onclick="this.form.action.value=\'demande_statut\'">Marquer « ' . e($l) . ' »</button>'; ?>
+          <?php if (($d['type'] ?? '') === 'inscription' && ($d['statut'] ?? '') !== 'annulee' && $wallet): ?><button class="petit" onclick="this.form.action.value='demande_billet'"><?= empty($d['billet']) ? 'Envoyer le billet Wallet' : 'Mettre à jour le billet' ?></button><?php endif; ?>
           <button class="petit lien" onclick="this.form.action.value='demande_suppr';return confirm('Supprimer définitivement cette demande ?')">Supprimer</button>
           <input type="hidden" name="action" value="demande_statut"></form>
       </div>
@@ -441,6 +454,29 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
         <button class="petit">Enregistrer</button> <button class="petit lien" onclick="this.form.action.value='galerie_suppr';return confirm('Retirer cette photo ?')">Retirer</button></form>
     <?php endforeach; ?>
     </div>
+  </div></details>
+
+  <?php $wr = manat_lire('wallet'); ?>
+  <details id="wallet"><summary><h2>Cartes Wallet (billets des ateliers)</h2></summary><div class="corps">
+    <p>Chaque personne qui s'inscrit à un atelier de l'agenda reçoit un <b>billet pour son téléphone</b> (Apple Wallet ou Google Wallet) avec la date, l'heure et l'adresse, et un <b>rappel la veille</b>. Les billets sont fournis par Wallet &amp; Cie.</p>
+    <p class="<?= $wallet ? 'ok' : 'ko' ?>"><?= $wallet ? 'Billets activés : ils partent tout seuls à chaque inscription (pour les ateliers qui ont un « Début, pour le billet Wallet » dans l\'agenda).' : 'Billets pas encore activés.' ?></p>
+    <p><a class="bouton" href="<?= e(WALLET_APP) ?>/cartes" target="_blank" rel="noopener">Gérer mes cartes Wallet</a>
+       <a class="petit-lien" href="<?= e(WALLET_APP) ?>/abonnement" target="_blank" rel="noopener">Mon abonnement</a></p>
+    <?php if (!$wallet): ?>
+    <ol class="aide">
+      <li>Créez votre compte sur <a href="<?= e(WALLET_APP) ?>/inscription" target="_blank" rel="noopener">Wallet &amp; Cie</a> et prenez l'abonnement Starter (15 € par mois).</li>
+      <li>Dans « Mes cartes », créez une carte de type <b>Billet</b> (nom, couleurs, logo).</li>
+      <li>Dans cette carte, partie « Relier votre site de réservation », cliquez sur <b>Créer la clé du site</b>.</li>
+      <li>Copiez ici le code de la carte et la clé, puis enregistrez.</li>
+    </ol>
+    <?php endif; ?>
+    <form method="post" class="bloc"><h3>Relier mon site</h3>
+      <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><input type="hidden" name="action" value="wallet_reglages">
+      <?= champ('wallet_code', 'Code de la carte Billet', (string)($wr['code'] ?? ''), 16, 'Affiché dans Wallet & Cie, partie « Relier votre site de réservation ».') ?>
+      <div class="champ"><label for="wallet-cle">Clé du site</label><input id="wallet-cle" type="password" name="wallet_cle" maxlength="100" autocomplete="off" placeholder="<?= !empty($wr['cle']) ? 'Clé enregistrée (laissez vide pour la garder)' : 'wcp_…' ?>"></div>
+      <button type="submit">Enregistrer</button>
+      <?php if (!empty($wr['cle'])): ?> <button class="petit lien" name="wallet_couper" value="1" onclick="return confirm('Arrêter les billets Wallet ? Les inscriptions continueront sans billet.')">Arrêter les billets</button><?php endif; ?>
+    </form>
   </div></details>
 
   <form method="post" class="carte" id="retour">
