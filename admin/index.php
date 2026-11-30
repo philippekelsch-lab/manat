@@ -53,6 +53,20 @@ const MAXI = ['pourqui' => 3, 'ateliers' => 6, 'deroule' => 6, 'avis' => 4, 'ep_
 const ETATS = ['nouvelle' => 'Nouvelle', 'traitee' => 'Traitée', 'annulee' => 'Annulée'];
 function retirable(string $n): bool { return str_starts_with($n, 'atelier-') || str_starts_with($n, 'ep-') || str_starts_with($n, 'pa-'); }
 
+/* Lignes d'envoi de photos (partie Photos et pages Particuliers / Entreprises) */
+function photos_bloc(array $noms): string {
+  $o = '';
+  foreach ($noms as $n) {
+    [$label] = MANAT_PHOTOS[$n]; $s = photo($n);
+    $o .= '<div class="photo">' . ($s ? '<img class="' . ($n === 'logo-manat' ? 'logo' : '') . '" src="../' . e($s) . '" alt="">' : '<span class="rien">Aucune photo</span>')
+        . '<div><label for="p-' . e($n) . '">' . e($label) . '</label>'
+        . '<input id="p-' . e($n) . '" type="file" name="photo[' . e($n) . ']" accept="image/jpeg,image/png,image/webp">'
+        . ($s && retirable($n) ? '<label class="coche"><input type="checkbox" name="suppr[' . e($n) . ']" value="1"> Retirer cette photo du site</label>' : '')
+        . '</div></div>';
+  }
+  return $o;
+}
+
 function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 function propre($v, int $max): string {
   $v = str_replace("\r", '', is_string($v) ? $v : '');
@@ -277,15 +291,8 @@ button.petit.lien{border:0;text-decoration:underline}
 
   <details id="photos"><summary><h2>Photos</h2></summary><div class="corps">
     <p class="aide">Choisissez une nouvelle photo pour remplacer l'actuelle. Les photos de téléphone sont réduites et redressées automatiquement.</p>
-    <?php foreach (MANAT_PHOTOS as $n => [$label, $ext]): $s = photo($n); ?>
-      <div class="photo">
-        <?= $s ? '<img class="' . ($n === 'logo-manat' ? 'logo' : '') . '" src="../' . e($s) . '" alt="">' : '<span class="rien">Aucune photo</span>' ?>
-        <div><label for="p-<?= e($n) ?>"><?= e($label) ?></label>
-          <input id="p-<?= e($n) ?>" type="file" name="photo[<?= e($n) ?>]" accept="image/jpeg,image/png,image/webp">
-          <?php if ($s && retirable($n)): ?><label class="coche"><input type="checkbox" name="suppr[<?= e($n) ?>]" value="1"> Retirer cette photo du site</label><?php endif; ?>
-        </div>
-      </div>
-    <?php endforeach; ?>
+    <?= photos_bloc(array_filter(array_keys(MANAT_PHOTOS), fn($n) => !preg_match('/^(pa|ep)-/', $n))) ?>
+    <p class="aide">Les photos des pages Particuliers et Entreprises se changent plus bas, dans chacune de ces pages.</p>
   </div></details>
 
   <details id="accueil"><summary><h2>Haut de page</h2></summary><div class="corps">
@@ -338,7 +345,11 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
 
   <?php foreach (MANAT_OFFRES as $k => $lib): ?>
   <h2 class="page" id="<?= $k ?>">Page « <?= $lib ?> »</h2>
-  <p class="aide">Les 4 photos de cette page se changent dans la partie Photos, en haut. <a href="../<?= MANAT_PAGES[$k][0] ?>" target="_blank" rel="noopener">Voir la page</a></p>
+  <p class="aide"><a href="../<?= MANAT_PAGES[$k][0] ?>" target="_blank" rel="noopener">Voir la page</a></p>
+  <details id="<?= $k ?>-photos" open><summary><h2>Les 4 photos de la page</h2></summary><div class="corps">
+    <p class="aide">Choisissez une photo pour chaque emplacement, puis cliquez sur « Enregistrer ». Tant qu'un emplacement est vide, la page s'affiche simplement sans cette photo.</p>
+    <?= photos_bloc(["$k-1", "$k-2", "$k-3", "$k-4"]) ?>
+  </div></details>
   <?= panneau($c, "$k-entete", 'En-tête', "{$k}_entete", [
         'titre' => ['Grand titre', false, ''], 'texte' => ['Texte sous le titre', true, 'Laissez une ligne vide entre deux paragraphes.'],
         'lien_accueil' => ['Texte du bouton sur la page d’accueil', false, 'Ce bouton, sous « Pour qui ? », mène à cette page. Laissez vide pour le retirer.'],
