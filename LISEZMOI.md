@@ -24,6 +24,8 @@ Pour changer le mot de passe du back-office : `bash installer.sh --mdp`.
 
 Chaque inscription à l'agenda peut créer un billet pour le téléphone du client (Apple Wallet ou Google Wallet), avec la date, l'heure, le lieu et l'adresse, et un rappel la veille.
 
+Nathalie peut aussi inscrire un client elle-même (par téléphone, sur place) : « Demandes reçues » › « Ajouter un participant ». L'inscription compte dans les places restantes et le billet part par e-mail (il faut l'e-mail du client). Le lien « voir le billet » peut aussi être envoyé par SMS ou WhatsApp.
+
 1. Nathalie crée son compte sur https://app.walletcie.com et prend l'abonnement Starter.
 2. Elle crée une carte de type « Billet », puis « Créer la clé du site » dans cette carte.
 3. Dans le back-office MaNat, partie « Cartes Wallet », elle colle le code de la carte et la clé (stockés dans `/var/lib/manat/wallet.json`).

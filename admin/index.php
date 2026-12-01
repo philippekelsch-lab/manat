@@ -236,7 +236,7 @@ details[open] summary::after{content:"Fermer"}
 .corps{padding:0 20px 20px}
 .champ{margin:12px 0}
 label{display:block;font-weight:700;margin-bottom:4px}
-input[type=text],input[type=password],textarea{width:100%;font:16px/1.5 Arial,sans-serif;padding:10px 12px;border:2px solid #e2d3c8;border-radius:12px;background:#fff;color:#4a332c}
+input[type=text],input[type=password],input[type=email],input[type=tel],input[type=number],select,textarea{width:100%;font:16px/1.5 Arial,sans-serif;padding:10px 12px;border:2px solid #e2d3c8;border-radius:12px;background:#fff;color:#4a332c}
 textarea{resize:vertical}
 input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #5f8f86;outline-offset:2px}
 .aide{font-size:14px;opacity:.8;margin:4px 0 0}
@@ -263,6 +263,7 @@ button.petit{font-size:14px;padding:8px 14px;min-height:40px;background:#fff;col
 button.petit.lien{border:0;text-decoration:underline}
 .petit-lien{color:#a85f3f;font-weight:700;margin-right:10px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+details.ajout{box-shadow:none;border:2px solid #e2d3c8;background:#fbf8f5}details.ajout summary{padding:12px 14px}details.ajout form{padding:0 4px 8px}
 .demande.nouvelle{border:2px solid #c77b58;background:#fffaf7}.traitee,.annulee{opacity:.75}
 .details{padding-left:1.2em;margin:6px 0 10px}
 .vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
@@ -400,17 +401,35 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
 
   <h2 class="page">Suivi</h2>
   <details id="demandes"<?= $nouv ? ' open' : '' ?>><summary><h2>Demandes reçues<?= $nouv ? " ($nouv nouvelle" . ($nouv > 1 ? 's' : '') . ')' : '' ?></h2></summary><div class="corps">
-    <?php $wallet = manat_wallet(); $dem = manat_demandes(); if (!$dem): ?><p class="aide">Aucune demande pour le moment. Les demandes de devis et les inscriptions à l'agenda arriveront ici.</p><?php endif; ?>
+    <?php $wallet = manat_wallet(); $ateliers = $c['agenda']['liste'] ?? []; ?>
+    <details class="bloc ajout"<?= !empty($_POST['action']) && $_POST['action'] === 'demande_ajout' && $err ? ' open' : '' ?>><summary><b>+ Ajouter un participant</b></summary>
+      <?php if (!$ateliers): ?><p class="aide">Ajoutez d'abord l'atelier dans la partie « Agenda ».</p><?php else: $pv = fn($k) => e(is_string($_POST[$k] ?? null) && ($_POST['action'] ?? '') === 'demande_ajout' && $err ? $_POST[$k] : ''); ?>
+      <form method="post"><input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><input type="hidden" name="action" value="demande_ajout">
+        <p class="aide">Pour un client qui s'inscrit par téléphone ou sur place. Il compte dans les places restantes de l'agenda<?= $wallet ? ' et reçoit son billet Wallet' : '' ?>.</p>
+        <div class="champ"><label for="p-evt">Atelier</label><select id="p-evt" name="p_evenement" required><option value="">Choisir…</option>
+          <?php foreach ($ateliers as $a): $r = manat_places_restantes($a); ?><option value="<?= e((string)$a['id']) ?>"<?= (string)$a['id'] === ($_POST['p_evenement'] ?? '') ? ' selected' : '' ?>><?= e($a['titre'] . ' · ' . $a['date']) ?><?= $r === null ? '' : ($r === 0 ? ' (complet)' : " ($r place" . ($r > 1 ? 's' : '') . ' restante' . ($r > 1 ? 's' : '') . ')') ?></option><?php endforeach; ?></select></div>
+        <div class="champ"><label for="p-nom">Nom</label><input id="p-nom" type="text" name="p_nom" maxlength="120" required value="<?= $pv('p_nom') ?>"></div>
+        <div class="champ"><label for="p-email">E-mail<?= $wallet ? '' : ' (facultatif)' ?></label><input id="p-email" type="email" name="p_email" maxlength="120" value="<?= $pv('p_email') ?>">
+          <?php if ($wallet): ?><p class="aide">Facultatif, mais sans e-mail le client n'a pas de billet Wallet.</p><?php endif; ?></div>
+        <div class="champ"><label for="p-tel">Téléphone (facultatif)</label><input id="p-tel" type="tel" name="p_telephone" maxlength="30" value="<?= $pv('p_telephone') ?>"></div>
+        <div class="champ"><label for="p-pers">Nombre de personnes</label><input id="p-pers" type="number" name="p_personnes" min="1" max="500" value="<?= $pv('p_personnes') ?: '1' ?>" style="max-width:8em"></div>
+        <div class="champ"><label for="p-note">Note (facultatif)</label><input id="p-note" type="text" name="p_note" maxlength="300" placeholder="Acompte réglé, vient avec sa fille…" value="<?= $pv('p_note') ?>"></div>
+        <?php if ($wallet): ?><label class="coche"><input type="checkbox" name="p_mail" value="1" checked> Envoyer le billet au client par e-mail</label><?php endif; ?>
+        <label class="coche"><input type="checkbox" name="p_forcer" value="1"> Inscrire même si c'est complet</label>
+        <button type="submit">Inscrire</button></form>
+      <?php endif; ?>
+    </details>
+    <?php $dem = manat_demandes(); if (!$dem): ?><p class="aide">Aucune demande pour le moment. Les demandes de devis et les inscriptions à l'agenda arriveront ici.</p><?php endif; ?>
     <?php foreach ($dem as $d): $lib = ['profil' => 'Profil', 'occasion' => 'Occasion', 'formule' => 'Formule', 'personnes' => 'Personnes', 'date' => 'Date souhaitée', 'lieu' => 'Lieu', 'entreprise' => 'Entreprise', 'telephone' => 'Téléphone', 'message' => 'Message']; ?>
       <div class="bloc demande <?= e($d['statut'] ?? '') ?>">
         <h3><?= ($d['type'] ?? '') === 'devis' ? 'Demande de devis' : 'Inscription : ' . e($d['evenement_titre'] ?? '') ?> · <?= e(ETATS[$d['statut'] ?? 'nouvelle'] ?? '') ?></h3>
-        <p><b><?= e($d['nom'] ?? '') ?></b> · <a href="mailto:<?= e($d['email'] ?? '') ?>"><?= e($d['email'] ?? '') ?></a> · reçue le <?= e($d['date_envoi'] ?? '') ?></p>
+        <p><b><?= e($d['nom'] ?? '') ?></b><?php if (($d['email'] ?? '') !== ''): ?> · <a href="mailto:<?= e($d['email']) ?>"><?= e($d['email']) ?></a><?php endif; ?> · <?= !empty($d['ajout']) ? 'ajoutée par vous' : 'reçue' ?> le <?= e($d['date_envoi'] ?? '') ?></p>
         <ul class="details"><?php foreach ($lib as $k => $l) if (isset($d[$k]) && (string)$d[$k] !== '') echo '<li><b>' . e($l) . ' :</b> ' . nl2br(e((string)$d[$k])) . '</li>'; ?>
           <?php if (!empty($d['billet'])): ?><li><b>Billet Wallet :</b> <?= ($d['statut'] ?? '') === 'annulee' ? 'annulé' : 'envoyé' ?> · <a href="<?= e($d['billet']) ?>" target="_blank" rel="noopener">voir le billet</a></li>
           <?php elseif (!empty($d['billet_erreur'])): ?><li><b>Billet Wallet :</b> pas envoyé (<?= e($d['billet_erreur']) ?>)</li><?php endif; ?></ul>
         <form method="post" class="actions"><input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><input type="hidden" name="id" value="<?= e($d['_id']) ?>">
           <?php foreach (ETATS as $k => $l) if ($k !== ($d['statut'] ?? '')) echo '<button class="petit" name="statut" value="' . $k . '" onclick="this.form.action.value=\'demande_statut\'">Marquer « ' . e($l) . ' »</button>'; ?>
-          <?php if (($d['type'] ?? '') === 'inscription' && ($d['statut'] ?? '') !== 'annulee' && $wallet): ?><button class="petit" onclick="this.form.action.value='demande_billet'"><?= empty($d['billet']) ? 'Envoyer le billet Wallet' : 'Mettre à jour le billet' ?></button><?php endif; ?>
+          <?php if (($d['type'] ?? '') === 'inscription' && ($d['statut'] ?? '') !== 'annulee' && $wallet && ($d['email'] ?? '') !== ''): ?><button class="petit" onclick="this.form.action.value='demande_billet'"><?= empty($d['billet']) ? 'Envoyer le billet Wallet' : 'Mettre à jour le billet' ?></button><?php endif; ?>
           <button class="petit lien" onclick="this.form.action.value='demande_suppr';return confirm('Supprimer définitivement cette demande ?')">Supprimer</button>
           <input type="hidden" name="action" value="demande_statut"></form>
       </div>
