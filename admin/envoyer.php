@@ -4,6 +4,7 @@
    Une copie part par e-mail si le serveur sait envoyer des e-mails (fonction mail). */
 declare(strict_types=1);
 require __DIR__ . '/render.php';
+require __DIR__ . '/wallet.php';
 header('X-Robots-Tag: noindex');
 header('X-Frame-Options: DENY');
 
@@ -60,8 +61,17 @@ if ($type === 'inscription') {
 if ($erreurs) reponse($c, 'Il manque une information', '<p>Merci d\'indiquer ' . h(implode(' et ', $erreurs)) . '. Revenez en arrière pour compléter le formulaire, rien n\'est perdu.</p>', 422);
 
 $hist[] = time(); file_put_contents($lf, json_encode(array_values($hist)));
-manat_ecrire(MANAT_DATA . '/demandes/' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.json', $d);
+$did = date('Ymd-His') . '-' . bin2hex(random_bytes(3));
+manat_ecrire(MANAT_DATA . "/demandes/$did.json", $d);
 if ($type === 'inscription') manat_generer($c);   // met à jour les places restantes
+
+/* Billet Wallet & Cie pour le téléphone du client (si les billets sont activés et l'atelier a une date précise) */
+$billet = null;
+if ($type === 'inscription' && manat_wallet() && manat_wallet_horaire($evt)) {
+  [$billet, $pb] = manat_wallet_billet($did, $d, $evt);
+  if ($billet) { $d['billet'] = $billet; manat_wallet_mail($c, $d, $evt, $billet); } else $d['billet_erreur'] = $pb;
+  manat_ecrire(MANAT_DATA . "/demandes/$did.json", $d);
+}
 
 /* Copie par e-mail à Nathalie (si le serveur peut envoyer des e-mails) */
 $dest = trim($c['contact']['email']);
@@ -78,5 +88,7 @@ if ($dest !== '' && function_exists('mail')) {
 }
 
 $html = paras($c['devis']['merci']);
+if ($billet) $html .= '<p>Votre billet est prêt : ajoutez-le à votre téléphone. Il s\'affichera le jour de l\'atelier et vous recevrez un rappel la veille.</p>'
+  . '<p><a class="btn" href="' . h($billet) . '">Ajouter mon billet au téléphone</a></p>';
 if ($paiement !== '') $html .= '<p>Pour confirmer votre place, vous pouvez régler l\'acompte en ligne :</p><p><a class="btn" href="' . h($paiement) . '" target="_blank" rel="noopener">Payer l\'acompte</a></p>';
 reponse($c, 'Merci ' . $d['nom'] . ' !', $html);

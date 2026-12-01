@@ -443,7 +443,8 @@ function page_agenda(array $c): string {
           . '<div class="champ"><label for="e-' . $id . '">E-mail</label><input id="e-' . $id . '" type="email" name="email" required maxlength="120" autocomplete="email"></div>'
           . '<div class="champ"><label for="t-' . $id . '">Téléphone</label><input id="t-' . $id . '" type="tel" name="telephone" maxlength="30" autocomplete="tel"></div></div>'
           . '<div class="champ"><label for="m-' . $id . '">Un message ? (facultatif)</label><textarea id="m-' . $id . '" name="message" rows="3" maxlength="2000"></textarea></div>'
-          . '<p class="aide">Vos coordonnées servent uniquement à vous recontacter pour cette inscription.</p>'
+          . '<p class="aide">Vos coordonnées servent uniquement à vous recontacter pour cette inscription'
+          . (is_array($w = manat_lire('wallet')) && !empty($w['cle']) && !empty($e['debut']) ? ' et à vous envoyer votre billet pour téléphone (service Wallet &amp; Cie).' : '.') . '</p>'
           . '<button class="btn" type="submit">Envoyer mon inscription</button></form></details>';
     }
     $o .= '</article>';

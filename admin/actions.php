@@ -12,14 +12,59 @@ switch ($action) {
   case 'demande_suppr':
     $f = MANAT_DATA . "/demandes/$id.json";
     if (!preg_match('/^\d{8}-\d{6}-[a-f0-9]{6}$/', $id) || !is_file($f)) { $err[] = 'Demande introuvable.'; break; }
-    if ($action === 'demande_suppr') { unlink($f); $msg[] = 'Demande supprimée.'; }
+    if ($action === 'demande_suppr') {
+      $d = json_decode((string)file_get_contents($f), true);
+      if (!empty($d['billet']) && ($d['statut'] ?? '') !== 'annulee') manat_wallet_annuler($id);
+      unlink($f); $msg[] = 'Demande supprimée.';
+    }
     else {
       $st = (string)($_POST['statut'] ?? '');
       if (!isset(ETATS[$st])) { $err[] = 'Statut inconnu.'; break; }
-      $d = json_decode((string)file_get_contents($f), true); $d['statut'] = $st; manat_ecrire($f, $d);
+      $d = json_decode((string)file_get_contents($f), true); $avant = $d['statut'] ?? 'nouvelle'; $d['statut'] = $st;
       $msg[] = 'Demande marquée « ' . ETATS[$st] . ' ».';
+      /* Billet Wallet : annulé avec l'inscription, de nouveau valable si elle est rétablie */
+      if (!empty($d['billet']) && $st === 'annulee') { manat_wallet_annuler($id); $msg[] = 'Le billet Wallet est annulé dans le téléphone du client.'; }
+      elseif (!empty($d['billet']) && $avant === 'annulee' && ($evt = manat_evenement(manat_charger(), (string)($d['evenement'] ?? '')))) {
+        [$lien, $pb] = manat_wallet_billet($id, $d, $evt);
+        $lien ? $msg[] = 'Le billet Wallet est de nouveau valable.' : $err[] = "Billet Wallet : $pb.";
+      }
+      manat_ecrire($f, $d);
     }
     manat_generer(manat_charger());   // les places restantes de l'agenda peuvent changer
+    break;
+
+  /* ----- Billets Wallet & Cie ----- */
+  case 'demande_billet':
+    $f = MANAT_DATA . "/demandes/$id.json";
+    if (!preg_match('/^\d{8}-\d{6}-[a-f0-9]{6}$/', $id) || !is_file($f)) { $err[] = 'Demande introuvable.'; break; }
+    $d = json_decode((string)file_get_contents($f), true);
+    $evt = manat_evenement(manat_charger(), (string)($d['evenement'] ?? ''));
+    if (!$evt) { $err[] = 'Cet atelier n\'est plus dans l\'agenda : impossible de faire le billet.'; break; }
+    [$lien, $pb] = manat_wallet_billet($id, $d, $evt);
+    if ($lien) {
+      $nouveau = empty($d['billet']);
+      $d['billet'] = $lien; unset($d['billet_erreur']); manat_ecrire($f, $d);
+      if ($nouveau) manat_wallet_mail(manat_charger(), $d, $evt, $lien);
+      $msg[] = $nouveau ? 'Billet Wallet créé et envoyé par e-mail à ' . $d['email'] . '.' : 'Billet Wallet mis à jour (date, heure, lieu de l\'agenda).';
+    } else { $d['billet_erreur'] = $pb; manat_ecrire($f, $d); $err[] = "Billet Wallet : $pb."; }
+    break;
+  case 'wallet_reglages':
+    $w = manat_lire('wallet');
+    if (!empty($_POST['wallet_couper'])) { manat_ecrire(MANAT_DATA . '/wallet.json', []); $msg[] = 'Billets Wallet arrêtés.'; break; }
+    $code = strtolower(propre($_POST['wallet_code'] ?? '', 16)); $cle = propre($_POST['wallet_cle'] ?? '', 100);
+    if (!preg_match('/^[a-z0-9]{6,16}$/', $code)) { $err[] = 'Le code de la carte ne semble pas bon (lettres minuscules et chiffres, comme « a1b2c3d4e5 »).'; break; }
+    if ($cle !== '' && !preg_match('/^wcp_[A-Za-z0-9]{20,80}$/', $cle)) { $err[] = 'La clé du site commence par « wcp_ » : copiez-la en entier depuis Wallet & Cie.'; break; }
+    $w = ['code' => $code, 'cle' => $cle !== '' ? $cle : (string)($w['cle'] ?? '')];
+    manat_ecrire(MANAT_DATA . '/wallet.json', $w);
+    /* Vérification : la clé et le code sont acceptés si une réservation inconnue répond « introuvable » avec la bonne carte */
+    [$st, $rep] = manat_wallet_api('GET', '/verification-manat');
+    $msg[] = match (true) {
+      $st === 404 && ($rep['error']['code'] ?? '') === 'ticket_not_found' => 'C\'est relié ! Les billets partiront tout seuls à chaque inscription.',
+      $st === 404 => 'Réglages enregistrés, mais Wallet & Cie ne trouve pas de carte Billet avec ce code : vérifiez-le.',
+      $st === 401 => 'Réglages enregistrés, mais Wallet & Cie refuse la clé : recopiez-la, ou créez-en une nouvelle.',
+      $st === 0 => 'Réglages enregistrés, mais Wallet & Cie ne répond pas pour le moment.',
+      default => "Réglages enregistrés (réponse de Wallet & Cie : $st).",
+    };
     break;
 
   /* ----- Bons cadeaux ----- */
