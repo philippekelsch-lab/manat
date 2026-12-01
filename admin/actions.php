@@ -33,6 +33,43 @@ switch ($action) {
     manat_generer(manat_charger());   // les places restantes de l'agenda peuvent changer
     break;
 
+  /* Inscription saisie par Nathalie elle-même (client au téléphone, sur place…) */
+  case 'demande_ajout':
+    $c0 = manat_charger();
+    $evt = manat_evenement($c0, propre($_POST['p_evenement'] ?? '', 40));
+    $d = ['type' => 'inscription', 'date_envoi' => date('Y-m-d H:i'), 'statut' => 'traitee', 'ajout' => 1,
+          'nom' => propre($_POST['p_nom'] ?? '', 120), 'email' => propre($_POST['p_email'] ?? '', 120),
+          'telephone' => propre($_POST['p_telephone'] ?? '', 30), 'message' => propre($_POST['p_note'] ?? '', 3000),
+          'personnes' => max(1, min(500, (int)($_POST['p_personnes'] ?? 1)))];
+    if (!$evt) { $err[] = 'Choisissez l\'atelier dans la liste.'; break; }
+    if ($d['nom'] === '') { $err[] = 'Indiquez le nom du participant.'; break; }
+    if ($d['email'] !== '' && !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) { $err[] = 'L\'adresse e-mail ne semble pas bonne : corrigez-la, ou laissez la case vide.'; break; }
+    $reste = manat_places_restantes($evt);
+    if ($reste !== null && $d['personnes'] > $reste && empty($_POST['p_forcer'])) {
+      $err[] = ($reste === 0 ? 'Cet atelier est complet.' : "Il ne reste que $reste place(s) pour cet atelier.") . ' Pour l\'inscrire quand même, cochez « Inscrire même si c\'est complet ».';
+      break;
+    }
+    $d['evenement'] = (string)$evt['id']; $d['evenement_titre'] = $evt['titre'] . ' · ' . $evt['date'];
+    $did = date('Ymd-His') . '-' . bin2hex(random_bytes(3));
+    $f = MANAT_DATA . "/demandes/$did.json";
+    manat_ecrire($f, $d);
+    manat_generer($c0);   // places restantes de l'agenda
+    $msg[] = $d['nom'] . ' est inscrit(e) : ' . $d['evenement_titre'] . '.';
+    if (manat_wallet()) {
+      if ($d['email'] === '') $msg[] = 'Pas d\'e-mail : pas de billet Wallet (il faut l\'e-mail du client pour le créer).';
+      elseif (!manat_wallet_horaire($evt)) $msg[] = 'Pas de billet Wallet : cet atelier n\'a pas de date et heure précises dans l\'agenda.';
+      else {
+        [$lien, $pb] = manat_wallet_billet($did, $d, $evt);
+        if ($lien) {
+          $d['billet'] = $lien;
+          if (!empty($_POST['p_mail'])) { manat_wallet_mail($c0, $d, $evt, $lien); $msg[] = 'Billet Wallet envoyé par e-mail à ' . $d['email'] . '. Vous pouvez aussi copier son lien (« voir le billet ») pour l\'envoyer par SMS ou WhatsApp.'; }
+          else $msg[] = 'Billet Wallet créé, sans e-mail : copiez son lien (« voir le billet ») pour l\'envoyer par SMS ou WhatsApp.';
+        } else { $d['billet_erreur'] = $pb; $err[] = "Billet Wallet : $pb."; }
+        manat_ecrire($f, $d);
+      }
+    }
+    break;
+
   /* ----- Billets Wallet & Cie ----- */
   case 'demande_billet':
     $f = MANAT_DATA . "/demandes/$id.json";
