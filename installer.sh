@@ -154,7 +154,9 @@ if [ -z "$IP4" ] || [ "$TROUVE" != "$IP4" ]; then
 fi
 
 echo "== 6/6 Certificat HTTPS"
+if grep -q "managed by Certbot" "$CONF"; then echo "HTTPS déjà en place."; else
 sudo certbot --nginx -d "$DOMAINE" --non-interactive --redirect --keep-until-expiring --register-unsafely-without-email
+fi
 
 echo
 echo "Terminé !"

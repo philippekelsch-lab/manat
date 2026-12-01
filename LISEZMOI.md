@@ -32,3 +32,13 @@ Nathalie peut aussi inscrire un client elle-même (par téléphone, sur place) :
 4. Dans l'agenda, chaque atelier reçoit un « Début, pour le billet Wallet » (ex. 14/03/2027 14h00) et, si besoin, une heure de fin et une adresse.
 
 Le lien du billet s'affiche après l'inscription et part par e-mail au client (si le serveur sait envoyer des e-mails). Une inscription marquée « Annulée » annule le billet. Le bouton « Gérer mes cartes Wallet » ouvre l'espace Wallet & Cie.
+
+## Passer sur le nom de domaine de Nathalie
+
+Après avoir pointé le DNS du domaine vers le serveur :
+
+```bash
+bash ~/manat/changer-domaine.sh manat.fr manat.com
+```
+
+Le premier domaine est l'adresse principale. Les autres, les versions www et l'ancienne adresse renvoient vers elle.
