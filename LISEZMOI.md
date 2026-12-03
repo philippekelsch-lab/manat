@@ -20,6 +20,10 @@ Pour changer le mot de passe du back-office : `bash installer.sh --mdp`.
 - `admin/envoyer.php` : réception des formulaires publics (devis, inscriptions), adresse `/envoyer`.
 - `admin/wallet.php` : billets Wallet & Cie (voir ci-dessous).
 
+## Mentions légales
+
+La page `mentions-legales.html` est toujours en ligne, avec un lien en bas de toutes les pages. Son contenu se modifie dans le back-office, partie « Mentions légales » (sous « Autres pages »). L'hébergeur (OVH), la propriété intellectuelle, les données personnelles (RGPD) et les cookies sont pré-remplis. Nom, statut, adresse, SIRET et directrice de la publication sont à compléter par Nathalie : tant qu'ils manquent, le back-office l'affiche en rouge.
+
 ## Billets Wallet & Cie
 
 Chaque inscription à l'agenda peut créer un billet pour le téléphone du client (Apple Wallet ou Google Wallet), avec la date, l'heure, le lieu et l'adresse, et un rappel la veille.
