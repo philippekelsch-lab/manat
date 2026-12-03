@@ -128,12 +128,13 @@ function manat_defaut_base(string $dates): array {
       'occasions' => "Teambuilding\nSéminaire\nJournée QVT\nInauguration\nAnniversaire\nEVJF\nMariage\nAutre",
       'lieux' => "À Honfleur\nÀ Deauville\nDans vos locaux ou chez vous\nÀ définir ensemble",
       'merci' => "Merci, votre demande est bien envoyée. Je vous réponds très vite."],
-    'mentions' => ['titre' => 'Mentions légales',
-      'nom' => '', 'nom_commercial' => 'MaNat, Terre et liens', 'statut' => '', 'adresse' => '', 'siret' => '', 'tva' => '', 'directeur' => '',
-      'hebergeur' => "OVH SAS, RCS Lille Métropole 424 761 419\n2 rue Kellermann, 59100 Roubaix, France\nTéléphone : 1007 · www.ovhcloud.com",
-      'propriete' => "L'ensemble du site (textes, photos, logo, créations présentées) est la propriété de MaNat, sauf mention contraire. Toute reproduction, même partielle, est interdite sans autorisation écrite préalable.\n\nLes photos des créations réalisées en atelier sont publiées avec l'accord des participants.",
-      'donnees' => "Les informations envoyées par les formulaires du site (demande de devis, inscription à un atelier) servent uniquement à répondre à votre demande, à organiser l'atelier et, le cas échéant, à vous envoyer votre billet électronique. Elles ne sont ni vendues ni cédées. Seuls les prestataires techniques nécessaires (hébergeur du site, service d'envoi des billets) peuvent y avoir accès.\n\nCes informations sont conservées au plus 3 ans après notre dernier échange, puis supprimées.\n\nConformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés, vous pouvez demander l'accès à vos données, leur rectification ou leur suppression, ou vous opposer à leur utilisation, en écrivant à l'adresse e-mail indiquée ci-dessus. Vous pouvez aussi adresser une réclamation à la CNIL (www.cnil.fr).",
-      'cookies' => "Ce site n'utilise pas de cookies de mesure d'audience ni de publicité, et ne dépose aucun cookie sur votre appareil lors de votre visite.",
+    'mentions' => ['v' => 2, 'titre' => 'Mentions légales',
+      'nom' => 'Nathalie GUERIN (EI)', 'nom_commercial' => 'MaNat Terre et Liens', 'statut' => 'Entreprise individuelle', 'adresse' => '',
+      'siret' => '920 906 567 00010', 'tva' => 'TVA non applicable, article 293 B du CGI', 'directeur' => 'Nathalie GUERIN',
+      'hebergeur' => "OVH SAS, 2 rue Kellermann, BP 80157, 59100 Roubaix, France\nRCS Lille Métropole 424 761 419, au capital de 50 000 000 euros\nSite : www.ovhcloud.com",
+      'propriete' => "Les textes, photographies, logo et créations présents sur ce site sont la propriété de MaNat, sauf mention contraire. Toute reproduction sans autorisation écrite est interdite.",
+      'donnees' => "Les informations transmises via le formulaire de contact servent uniquement à répondre à votre demande. Elles ne sont ni vendues ni cédées. Vous pouvez demander leur accès, rectification ou suppression à manat.poterie@gmail.com.",
+      'cookies' => "Ce site n'utilise pas de cookies de mesure d'audience ou publicitaires.",
       'autres' => ''],
     'plaquette' => ['titre' => 'Ateliers céramique pour les entreprises',
       'accroche' => "Teambuilding, séminaire, journée QVT : un moment de créativité, de détente et de liens pour vos équipes."],
@@ -151,6 +152,8 @@ function manat_charger(): array {
       if (($c["{$k}_entete"][$ch] ?? null) === MANAT_ANCIEN[$ch]) $c["{$k}_entete"][$ch] = $t;
     if (isset($c['pages']['ep'])) $c['pages']['pa'] = $c['pages']['ep'];
   }
+  // mentions légales de la première version (modèle vide) : remplacées par les informations de Nathalie
+  if (isset($c['mentions']) && (int)($c['mentions']['v'] ?? 0) < 2) unset($c['mentions']);
   $r = array_replace_recursive(manat_defaut(), $c);
   foreach (MANAT_LISTES as $sec => $l)
     if (isset($c[$sec][$l]) && is_array($c[$sec][$l])) $r[$sec][$l] = array_values($c[$sec][$l]);
@@ -572,7 +575,7 @@ function page_mentions(array $c): string {
       . $ligne('Adresse', $m['adresse']) . $ligne('SIRET', $m['siret']) . $ligne('TVA', $m['tva'])
       . ($tel !== '' ? '<strong>Téléphone :</strong> <a href="tel:' . h(tel_lien($tel)) . '">' . h($tel) . '</a><br>' : '')
       . ($mail !== '' ? '<strong>E-mail :</strong> <a href="mailto:' . h($mail) . '">' . h($mail) . '</a><br>' : '')
-      . $ligne('Directrice de la publication', $m['directeur']) . '</p>'
+      . '</p>' . (trim($m['directeur']) !== '' ? '<h2 style="text-align:left">Directrice de la publication</h2>' . paras($m['directeur']) : '')
       . '<h2 style="text-align:left">Hébergement</h2>' . paras($m['hebergeur'])
       . '<h2 style="text-align:left">Propriété intellectuelle</h2>' . paras($m['propriete'])
       . '<h2 style="text-align:left">Données personnelles</h2>' . paras($m['donnees'])
