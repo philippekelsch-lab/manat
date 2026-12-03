@@ -35,6 +35,8 @@ const CHAMPS = [
   'galerie' => ['titre' => 120, 'texte' => 1500],
   'devis' => ['titre' => 120, 'texte' => 1500, 'occasions' => 800, 'lieux' => 500, 'merci' => 600],
   'plaquette' => ['titre' => 150, 'accroche' => 800],
+  'mentions' => ['titre' => 120, 'nom' => 120, 'nom_commercial' => 120, 'statut' => 200, 'adresse' => 300, 'siret' => 40, 'tva' => 200, 'directeur' => 120,
+    'hebergeur' => 600, 'propriete' => 3000, 'donnees' => 5000, 'cookies' => 2000, 'autres' => 4000],
 ];
 const LISTES = [
   'pourqui' => ['cartes', ['titre' => 120, 'texte' => 1500]],
@@ -145,7 +147,7 @@ if ($logged && $_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['password'
       }
       $c[$sec][$l] = $rows;
     }
-    if (isset($_POST['pages_form'])) foreach (array_keys(MANAT_PAGES) as $k) if ($k !== 'accueil') $c['pages'][$k] = !empty($_POST['pages'][$k]);
+    if (isset($_POST['pages_form'])) foreach (array_keys(MANAT_PAGES) as $k) if ($k !== 'accueil' && $k !== 'mentions') $c['pages'][$k] = !empty($_POST['pages'][$k]);
     if ($c['avis_google']['lien'] !== '' && !lien_sur($c['avis_google']['lien'])) { $err[] = 'Le lien « avis Google » doit commencer par https:// : il a été retiré.'; $c['avis_google']['lien'] = ''; }
     $c['cadeaux']['validite'] = (string)max(0, (int)$c['cadeaux']['validite']);
     if ($c['contact']['email'] !== '' && !filter_var($c['contact']['email'], FILTER_VALIDATE_EMAIL)) {
@@ -283,7 +285,7 @@ details.ajout{box-shadow:none;border:2px solid #e2d3c8;background:#fbf8f5}detail
   <p>Ouvrez une partie, modifiez ce que vous voulez, puis cliquez sur <b>Enregistrer</b> en bas de l'écran. Un bloc laissé vide n'apparaît pas sur le site. Laissez une ligne vide entre deux paragraphes.</p>
   <?php $nouv = count(array_filter(manat_demandes(), fn($d) => ($d['statut'] ?? '') === 'nouvelle')); ?>
   <?php if ($nouv): ?><p class="ok"><a href="#demandes"><b><?= $nouv ?> nouvelle<?= $nouv > 1 ? 's' : '' ?> demande<?= $nouv > 1 ? 's' : '' ?></b> à traiter (devis ou inscriptions)</a></p><?php endif; ?>
-  <nav><a href="#pages">Pages du site</a><a href="#demandes">Demandes reçues<?= $nouv ? " ($nouv)" : '' ?></a><a href="#photos">Photos</a><a href="#accueil">Accueil</a><a href="#pa">Particuliers</a><a href="#ep">Entreprises</a><a href="#p-agenda">Agenda</a><a href="#p-cadeaux">Bons cadeaux</a><a href="#bons">Bons émis</a><a href="#p-galerie">Galerie</a><a href="#p-devis">Formulaire de devis</a><a href="#p-plaquette">Plaquette</a><a href="#wallet">Cartes Wallet</a></nav>
+  <nav><a href="#pages">Pages du site</a><a href="#demandes">Demandes reçues<?= $nouv ? " ($nouv)" : '' ?></a><a href="#photos">Photos</a><a href="#accueil">Accueil</a><a href="#pa">Particuliers</a><a href="#ep">Entreprises</a><a href="#p-agenda">Agenda</a><a href="#p-cadeaux">Bons cadeaux</a><a href="#bons">Bons émis</a><a href="#p-galerie">Galerie</a><a href="#p-devis">Formulaire de devis</a><a href="#p-plaquette">Plaquette</a><a href="#p-mentions">Mentions légales<?= manat_mentions_manquantes($c) ? ' (à compléter)' : '' ?></a><a href="#wallet">Cartes Wallet</a></nav>
 
   <form method="post" enctype="multipart/form-data" id="principal">
   <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
@@ -291,7 +293,7 @@ details.ajout{box-shadow:none;border:2px solid #e2d3c8;background:#fbf8f5}detail
   <details id="pages" open><summary><h2>Pages du site</h2></summary><div class="corps">
     <input type="hidden" name="pages_form" value="1">
     <p class="aide">Cochez les pages à afficher. Une page décochée disparaît du menu et n'est plus accessible. L'accueil est toujours affiché. Pensez à <b>Enregistrer</b>.</p>
-    <?php foreach (MANAT_PAGES as $k => [$f, $lib]): if ($k === 'accueil') continue; ?>
+    <?php foreach (MANAT_PAGES as $k => [$f, $lib]): if ($k === 'accueil' || $k === 'mentions') continue; ?>
       <label class="coche interrupteur"><input type="checkbox" name="pages[<?= $k ?>]" value="1"<?= !empty($c['pages'][$k]) ? ' checked' : '' ?>> <?= e($k === 'plaquette' ? 'Plaquette entreprises (PDF)' : $lib) ?>
         <?php if (!empty($c['pages'][$k])): ?> · <a href="../<?= e($f) ?>" target="_blank" rel="noopener">voir</a><?php endif; ?></label>
     <?php endforeach; ?>
@@ -395,6 +397,22 @@ foreach ($sections as $sec => [$titre, $item, $champs]):
         'merci' => ['Message affiché après l\'envoi', true, '']], null, 'Les formules proposées dans le formulaire reprennent celles de la page Entreprises et particuliers.') ?>
   <?= panneau($c, 'p-plaquette', 'Plaquette entreprises (PDF)', 'plaquette', ['titre' => ['Titre', false, ''], 'accroche' => ['Accroche', true, '']], null,
         'La plaquette reprend automatiquement les formules, les bienfaits, « Où et comment » et vos coordonnées. Les visiteurs la téléchargent en PDF depuis le bas des pages.') ?>
+  <?php $manque = manat_mentions_manquantes($c); ?>
+  <?= panneau($c, 'p-mentions', 'Mentions légales' . ($manque ? ' (à compléter)' : ''), 'mentions', [
+        'nom' => ['Votre nom et prénom', false, 'Obligatoire : la personne qui exploite l’activité.'],
+        'nom_commercial' => ['Nom commercial', false, ''],
+        'statut' => ['Statut', false, 'Obligatoire. Par exemple « Entrepreneur individuel (micro-entreprise) ».'],
+        'adresse' => ['Adresse de l’entreprise', true, 'Obligatoire : l’adresse déclarée à l’INSEE (celle de votre avis de situation SIRENE).'],
+        'siret' => ['Numéro SIRET', false, 'Obligatoire : 14 chiffres. Ajoutez le RCS ou le RNE si vous êtes immatriculée, par exemple « 123 456 789 00012 · RNE ».'],
+        'tva' => ['TVA', false, 'Votre numéro de TVA intracommunautaire, ou « TVA non applicable, article 293 B du CGI » en micro-entreprise sans TVA.'],
+        'directeur' => ['Directrice de la publication', false, 'Obligatoire : en général vous-même, par exemple « Nathalie … ».'],
+        'hebergeur' => ['Hébergeur du site', true, 'Déjà rempli pour OVH. À changer seulement si le site change d’hébergeur.'],
+        'propriete' => ['Propriété intellectuelle', true, ''],
+        'donnees' => ['Données personnelles (RGPD)', true, 'Texte de départ adapté aux formulaires du site. Laissez une ligne vide entre deux paragraphes.'],
+        'cookies' => ['Cookies', true, 'Le site ne dépose aucun cookie chez les visiteurs. À modifier si vous ajoutez un outil de statistiques. Vide = partie cachée.'],
+        'autres' => ['Informations complémentaires (facultatif)', true, 'Par exemple votre médiateur de la consommation, ou votre assurance professionnelle. Vide = partie cachée.']],
+        null, ($manque ? '<span class="ko" style="display:block">Il manque : <b>' . e(implode(', ', $manque)) . '</b>. Ces informations sont obligatoires sur un site professionnel. Tant qu’elles sont vides, elles n’apparaissent pas sur la page.</span>' : '')
+          . 'La page est toujours en ligne, avec un lien en bas de toutes les pages. Votre téléphone et votre e-mail sont repris de la partie « Contact ». <a href="../' . MANAT_PAGES['mentions'][0] . '" target="_blank" rel="noopener">Voir la page</a>') ?>
   <?= panneau($c, 'p-avis-google', 'Bouton « Laisser un avis Google »', 'avis_google', ['lien' => ['Lien vers votre fiche Google pour laisser un avis', false, 'Dans votre fiche Google, « Demander des avis » donne ce lien (https://g.page/r/...). Laissez vide pour masquer le bouton.'],
         'bouton' => ['Texte du bouton', false, '']]) ?>
   </form>

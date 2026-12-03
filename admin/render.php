@@ -33,7 +33,10 @@ const MANAT_PAGES = [
   'galerie'   => ['galerie.html', 'Galerie'],
   'plaquette' => ['plaquette.html', 'Plaquette'],
   'devis'     => ['devis.html', 'Demander un devis'],
+  'mentions'  => ['mentions-legales.html', 'Mentions légales'],
 ];
+/* Mentions légales : informations obligatoires que seule Nathalie peut donner (vides au départ, signalées dans le back-office) */
+const MANAT_MENTIONS_REQUIS = ['nom' => 'Nom et prénom', 'statut' => 'Statut', 'adresse' => 'Adresse', 'siret' => 'Numéro SIRET', 'directeur' => 'Directrice de la publication'];
 /* Listes de blocs : section => clé de la liste */
 /* Pages « Particuliers » (pa) et « Entreprises » (ep) : mêmes 7 blocs de texte et 4 photos */
 const MANAT_OFFRES = ['pa' => 'Particuliers', 'ep' => 'Entreprises'];
@@ -125,6 +128,13 @@ function manat_defaut_base(string $dates): array {
       'occasions' => "Teambuilding\nSéminaire\nJournée QVT\nInauguration\nAnniversaire\nEVJF\nMariage\nAutre",
       'lieux' => "À Honfleur\nÀ Deauville\nDans vos locaux ou chez vous\nÀ définir ensemble",
       'merci' => "Merci, votre demande est bien envoyée. Je vous réponds très vite."],
+    'mentions' => ['titre' => 'Mentions légales',
+      'nom' => '', 'nom_commercial' => 'MaNat, Terre et liens', 'statut' => '', 'adresse' => '', 'siret' => '', 'tva' => '', 'directeur' => '',
+      'hebergeur' => "OVH SAS, RCS Lille Métropole 424 761 419\n2 rue Kellermann, 59100 Roubaix, France\nTéléphone : 1007 · www.ovhcloud.com",
+      'propriete' => "L'ensemble du site (textes, photos, logo, créations présentées) est la propriété de MaNat, sauf mention contraire. Toute reproduction, même partielle, est interdite sans autorisation écrite préalable.\n\nLes photos des créations réalisées en atelier sont publiées avec l'accord des participants.",
+      'donnees' => "Les informations envoyées par les formulaires du site (demande de devis, inscription à un atelier) servent uniquement à répondre à votre demande, à organiser l'atelier et, le cas échéant, à vous envoyer votre billet électronique. Elles ne sont ni vendues ni cédées. Seuls les prestataires techniques nécessaires (hébergeur du site, service d'envoi des billets) peuvent y avoir accès.\n\nCes informations sont conservées au plus 3 ans après notre dernier échange, puis supprimées.\n\nConformément au Règlement général sur la protection des données (RGPD) et à la loi Informatique et Libertés, vous pouvez demander l'accès à vos données, leur rectification ou leur suppression, ou vous opposer à leur utilisation, en écrivant à l'adresse e-mail indiquée ci-dessus. Vous pouvez aussi adresser une réclamation à la CNIL (www.cnil.fr).",
+      'cookies' => "Ce site n'utilise pas de cookies de mesure d'audience ni de publicité, et ne dépose aucun cookie sur votre appareil lors de votre visite.",
+      'autres' => ''],
     'plaquette' => ['titre' => 'Ateliers céramique pour les entreprises',
       'accroche' => "Teambuilding, séminaire, journée QVT : un moment de créativité, de détente et de liens pour vos équipes."],
   ];
@@ -202,7 +212,7 @@ function photo(string $n): ?string {
   [, $ext] = MANAT_PHOTOS[$n]; $f = MANAT_WEB . "/images/$n.$ext";
   return is_file($f) ? "images/$n.$ext?v=" . filemtime($f) : null;
 }
-function page_active(array $c, string $k): bool { return $k === 'accueil' || !empty($c['pages'][$k]); }
+function page_active(array $c, string $k): bool { return $k === 'accueil' || $k === 'mentions' || !empty($c['pages'][$k]); }
 function lien_devis(array $c): string { return page_active($c, 'devis') ? MANAT_PAGES['devis'][0] : 'index.html#contact'; }
 
 function manat_css(): string { return <<<'CSS'
@@ -275,6 +285,7 @@ html{scroll-behavior:smooth}body{margin:0;background:#fff}
 .manat .galerie figcaption{font-size:.95rem;margin-top:6px;text-align:center}
 .manat .pied{text-align:center;padding:22px 20px;font-size:.9rem}
 .manat .pied a{color:var(--terra-fonce);margin:0 8px;display:inline-block;padding:6px 0}
+.manat .legal a{color:var(--terra-fonce)}
 @media(min-width:760px){.manat .hero{grid-template-columns:1.1fr 1fr}.manat .deux{grid-template-columns:1fr 1fr}.manat .apropos{grid-template-columns:1fr 1.2fr;align-items:center}.manat .deux-col{grid-template-columns:1fr 1fr}.manat .evt{grid-template-columns:1fr auto;align-items:center}}
 CSS; }
 
@@ -287,7 +298,7 @@ function manat_debut(array $c, string $page, string $titre, string $desc, string
      . '<style>' . manat_css() . '</style></head><body><div class="manat">';
   $liens = [];
   foreach (MANAT_PAGES as $k => [$f, $lib]) {
-    if (!page_active($c, $k) || $k === 'plaquette') continue;
+    if (!page_active($c, $k) || $k === 'plaquette' || $k === 'mentions') continue;
     $liens[] = '<li><a href="' . ($k === 'accueil' ? './' : $f) . '"' . ($k === 'devis' ? ' class="menu-devis"' : '') . ($k === $page ? ' aria-current="page"' : '') . '>' . h($lib) . '</a></li>';
   }
   $logo = ($s = photo('logo-manat')) ? '<a class="menu-logo" href="./"><img src="' . h($s) . '" alt="MaNat, accueil"></a>' : '';
@@ -299,8 +310,10 @@ function manat_fin(array $c): string {
   $o = '<footer class="pied">MaNat, Terre et liens';
   if ($tel !== '') $o .= ' · <a href="tel:' . h(tel_lien($tel)) . '">' . h($tel) . '</a>';
   if ($mail !== '') $o .= ' · <a href="mailto:' . h($mail) . '">' . h($mail) . '</a>';
-  if (page_active($c, 'plaquette')) $o .= '<br><a href="' . MANAT_PAGES['plaquette'][0] . '">Plaquette entreprises (PDF)</a>';
+  $o .= '<br>';
+  if (page_active($c, 'plaquette')) $o .= '<a href="' . MANAT_PAGES['plaquette'][0] . '">Plaquette entreprises (PDF)</a>';
   if ($g = lien_sur($c['avis_google']['lien'])) $o .= '<a href="' . h($g) . '" target="_blank" rel="noopener">' . h($c['avis_google']['bouton']) . '</a>';
+  $o .= '<a href="' . MANAT_PAGES['mentions'][0] . '">Mentions légales</a>';
   return $o . '</footer></div></body></html>';
 }
 /* Bloc « Contact » en bas des pages */
@@ -544,10 +557,35 @@ function page_plaquette(array $c): string {
   return $o . manat_fin($c);
 }
 
+/* ---------- Mentions légales ---------- */
+function manat_mentions_manquantes(array $c): array {
+  return array_values(array_filter(MANAT_MENTIONS_REQUIS, fn($k) => trim((string)$c['mentions'][$k]) === '', ARRAY_FILTER_USE_KEY));
+}
+function page_mentions(array $c): string {
+  $m = $c['mentions']; $ct = $c['contact']; $tel = trim($ct['telephone']); $mail = trim($ct['email']);
+  $ligne = fn(string $lib, string $v) => trim($v) !== '' ? '<strong>' . h($lib) . ' :</strong> ' . nl2br(h(trim($v)), false) . '<br>' : '';
+  $o = manat_debut($c, 'mentions', $m['titre'] . ' · MaNat', 'Mentions légales et données personnelles du site MaNat.', 'images/palettes-et-vase.jpg');
+  $o = str_replace('</title>', '</title><meta name="robots" content="noindex">', $o);
+  $o .= '<section class="bloc etroit legal"><h1 style="text-align:center">' . h($m['titre']) . '</h1>'
+      . '<h2 style="text-align:left">Éditeur du site</h2><p>'
+      . $ligne('Nom commercial', $m['nom_commercial']) . $ligne('Exploitante', $m['nom']) . $ligne('Statut', $m['statut'])
+      . $ligne('Adresse', $m['adresse']) . $ligne('SIRET', $m['siret']) . $ligne('TVA', $m['tva'])
+      . ($tel !== '' ? '<strong>Téléphone :</strong> <a href="tel:' . h(tel_lien($tel)) . '">' . h($tel) . '</a><br>' : '')
+      . ($mail !== '' ? '<strong>E-mail :</strong> <a href="mailto:' . h($mail) . '">' . h($mail) . '</a><br>' : '')
+      . $ligne('Directrice de la publication', $m['directeur']) . '</p>'
+      . '<h2 style="text-align:left">Hébergement</h2>' . paras($m['hebergeur'])
+      . '<h2 style="text-align:left">Propriété intellectuelle</h2>' . paras($m['propriete'])
+      . '<h2 style="text-align:left">Données personnelles</h2>' . paras($m['donnees'])
+      . (trim($m['cookies']) !== '' ? '<h2 style="text-align:left">Cookies</h2>' . paras($m['cookies']) : '')
+      . (trim($m['autres']) !== '' ? '<h2 style="text-align:left">Informations complémentaires</h2>' . paras($m['autres']) : '')
+      . '</section>';
+  return $o . manat_fin($c);
+}
+
 /* Écrit les pages affichées et retire les pages masquées */
 function manat_generer(array $c): void {
   $fns = ['accueil' => 'page_accueil', 'pa' => 'page_pa', 'ep' => 'page_ep', 'agenda' => 'page_agenda', 'cadeaux' => 'page_cadeaux',
-          'galerie' => 'page_galerie', 'devis' => 'page_devis', 'plaquette' => 'page_plaquette'];
+          'galerie' => 'page_galerie', 'devis' => 'page_devis', 'plaquette' => 'page_plaquette', 'mentions' => 'page_mentions'];
   foreach (MANAT_PAGES as $k => [$f]) {
     $p = MANAT_WEB . '/' . $f;
     if (page_active($c, $k)) { file_put_contents($p . '.tmp', $fns[$k]($c)); rename($p . '.tmp', $p); }
