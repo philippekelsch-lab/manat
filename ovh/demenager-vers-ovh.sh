@@ -25,8 +25,9 @@ UTIL="${UTIL:-manatpq}"
 read -rsp "Mot de passe FTP : " MDP; echo
 read -rp "Dossier racine du site dans « Mes sites » [Entrée = www] : " RACINE
 RACINE="${RACINE:-www}"; RACINE="${RACINE#./}"; RACINE="${RACINE%/}"
-read -rp "Nom de domaine [Entrée = manat-poterie.fr] : " DOMAINE
-DOMAINE="${DOMAINE:-manat-poterie.fr}"; DOMAINE="${DOMAINE,,}"
+read -rp "Nom de domaine principal [Entrée = manat-event.fr] : " DOMAINE
+DOMAINE="${DOMAINE:-manat-event.fr}"; DOMAINE="${DOMAINE,,}"; DOMAINE="${DOMAINE// /}"
+[[ "$DOMAINE" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$ ]] || { echo "Nom de domaine invalide : $DOMAINE"; exit 1; }
 [[ "$RACINE" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Le dossier racine doit être un simple nom de dossier (ex. www)."; exit 1; }
 
 echo; echo "== 1/4 Sauvegarde complète sur le VPS"
@@ -49,7 +50,7 @@ sudo mkdir -p "$T/manat-donnees/"{sauvegardes,demandes,limites}
 # code du back-office à jour (sait trouver ~/manat-donnees), mot de passe actuel conservé
 sudo cp "$SRC"/admin/{index,render,envoyer,actions,wallet}.php "$T/www/admin/"
 # réglages pour l'hébergement OVH (Apache) et protection du dossier des données
-sudo cp "$SRC/ovh/htaccess-site" "$T/www/.htaccess"
+sed -e "s/DOMAINE_PRINCIPAL_RE/${DOMAINE//./\\\\.}/g" -e "s/DOMAINE_PRINCIPAL/$DOMAINE/g" "$SRC/ovh/htaccess-site" | sudo tee "$T/www/.htaccess" >/dev/null
 sudo cp "$SRC/ovh/ovhconfig" "$T/www/.ovhconfig"
 sudo cp "$SRC/ovh/htaccess-bloque" "$T/manat-donnees/.htaccess"
 sudo chown -R "$(id -u):$(id -g)" "$T"
@@ -84,6 +85,8 @@ if grep -q 'MaNat' <<<"$ACC"; then
   echo "  Page d'accueil     : OK"
   [ "$(code "https://$DOMAINE/admin/")" = 200 ] && echo "  Back-office        : OK" || echo "  Back-office        : ne répond pas encore (code $(code "https://$DOMAINE/admin/"))"
   [ "$(code "https://$DOMAINE/admin/config.php")" = 403 ] && echo "  Fichiers protégés  : OK" || echo "  ATTENTION : admin/config.php n'est pas protégé, envoie-moi ce message."
+  echo
+  [ "$(code "http://www.$DOMAINE/")" = 301 ] && echo "  Redirections       : OK (www et autres domaines -> https://$DOMAINE)"
   echo
   echo "Terminé ! Le site est en ligne sur https://$DOMAINE"
   echo "Back-office : https://$DOMAINE/admin (même mot de passe qu'avant)."

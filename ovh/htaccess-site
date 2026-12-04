@@ -6,10 +6,12 @@ AddDefaultCharset utf-8
 
 RewriteEngine On
 
-# Adresse unique : https://manat-poterie.fr (sans www, en HTTPS)
+# Adresse unique : https://DOMAINE_PRINCIPAL (en HTTPS, sans www).
+# Tous les autres noms branchés sur l'hébergement (www, .com, manat-poterie…) y renvoient, page par page.
+# (le nom du domaine principal est écrit ici par demenager-vers-ovh.sh)
 RewriteCond %{REQUEST_URI} !^/\.well-known/
-RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} !^DOMAINE_PRINCIPAL_RE$ [NC]
+RewriteRule ^ https://DOMAINE_PRINCIPAL%{REQUEST_URI} [R=301,L]
 RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]

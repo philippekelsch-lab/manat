@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Retire le site MaNat du VPS, une fois qu'il tourne sur l'hébergement OVH de Nathalie.
-#   bash ~/manat/ovh/fermer-vps.sh manat-poterie.fr
+#   bash ~/manat/ovh/fermer-vps.sh manat-event.fr
 # - l'ancienne adresse (ex. manat.honfleurinsider.com) renvoie vers la nouvelle, page par page (301) ;
 # - une dernière sauvegarde est faite dans ~ ; puis /var/www/manat et /var/lib/manat sont supprimés.
 # Aucun autre site du serveur n'est touché.
 set -euo pipefail
 
-NOUVEAU="${1:-manat-poterie.fr}"; NOUVEAU="${NOUVEAU,,}"
+NOUVEAU="${1:-manat-event.fr}"; NOUVEAU="${NOUVEAU,,}"
 [[ "$NOUVEAU" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$ ]] || { echo "Nom de domaine invalide : $NOUVEAU"; exit 1; }
 WEB=/var/www/manat
 DATA=/var/lib/manat

@@ -47,11 +47,11 @@ bash ~/manat/changer-domaine.sh manat.fr manat.com
 
 Le premier domaine est l'adresse principale. Les autres, les versions www et l'ancienne adresse renvoient vers elle.
 
-## Hébergement OVH de Nathalie (manat-poterie.fr)
+## Hébergement OVH de Nathalie (manat-event.fr)
 
 Le site peut tourner sur un hébergement web OVH (Apache, PHP 8.3) au lieu du VPS :
 
-- `~/www/` : la page, les photos et le back-office. `ovh/htaccess-site` (copié en `www/.htaccess`) remplace la configuration nginx : adresses `/admin` et `/envoyer`, HTTPS, sans www, fichiers PHP et cachés interdits. `ovh/ovhconfig` (copié en `www/.ovhconfig`) choisit PHP 8.3.
+- `~/www/` : la page, les photos et le back-office. `ovh/htaccess-site` (copié en `www/.htaccess`) remplace la configuration nginx : adresses `/admin` et `/envoyer`, HTTPS, et tous les autres noms branchés sur l'hébergement (www, manat-event.com, manat-poterie.fr, manat-poterie.com) renvoient en 301 vers le domaine principal ; fichiers PHP et cachés interdits. `ovh/ovhconfig` (copié en `www/.ovhconfig`) choisit PHP 8.3.
 - `~/manat-donnees/` : textes, versions, demandes, bons, galerie, réglages Wallet. Hors de `www`, donc jamais visible sur le web. Le back-office le trouve tout seul (sinon il utilise `/var/lib/manat`, comme sur le VPS).
 
 Déménagement depuis le VPS (envoi par SFTP ou FTP, le site du VPS n'est pas touché) :
@@ -60,6 +60,6 @@ Déménagement depuis le VPS (envoi par SFTP ou FTP, le site du VPS n'est pas to
 mkdir -p ~/manat && curl -fsSL https://codeload.github.com/philippekelsch-lab/manat/tar.gz/main | tar -xz -C ~/manat --strip-components=1 && bash ~/manat/ovh/demenager-vers-ovh.sh
 ```
 
-Puis, quand le nouveau site est vérifié : `bash ~/manat/ovh/fermer-vps.sh manat-poterie.fr` (sauvegarde, redirection 301 de l'ancienne adresse, suppression du site du VPS).
+Puis, quand le nouveau site est vérifié : `bash ~/manat/ovh/fermer-vps.sh manat-event.fr` (sauvegarde, redirection 301 de l'ancienne adresse, suppression du site du VPS).
 
 Mises à jour du code ensuite : envoyer les fichiers de `admin/` (sauf `config.php`) dans `www/admin/` par FTP.
