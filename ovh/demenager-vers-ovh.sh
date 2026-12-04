@@ -17,11 +17,11 @@ DATA=/var/lib/manat
 [ -f "$SRC/admin/render.php" ] && [ -f "$SRC/ovh/htaccess-site" ] || { echo "Fichiers du dépôt introuvables dans $SRC."; exit 1; }
 
 echo "Les informations se trouvent dans l'espace client OVH de Nathalie :"
-echo "Hébergements web > manatpq.cluster129.hosting.ovh.net > onglet FTP-SSH."
-read -rp "Hôte [Entrée = ftp.cluster129.hosting.ovh.net] : " HOTE
-HOTE="${HOTE:-ftp.cluster129.hosting.ovh.net}"
-read -rp "Nom d'utilisateur FTP [Entrée = manatpq] : " UTIL
-UTIL="${UTIL:-manatpq}"
+echo "Hébergements web > bxkzdak.cluster130.hosting.ovh.net > onglet FTP - SSH."
+read -rp "Hôte [Entrée = ftp.cluster130.hosting.ovh.net] : " HOTE
+HOTE="${HOTE:-ftp.cluster130.hosting.ovh.net}"
+read -rp "Nom d'utilisateur FTP [Entrée = bxkzdak] : " UTIL
+UTIL="${UTIL:-bxkzdak}"
 read -rsp "Mot de passe FTP : " MDP; echo
 read -rp "Dossier racine du site dans « Mes sites » [Entrée = www] : " RACINE
 RACINE="${RACINE:-www}"; RACINE="${RACINE#./}"; RACINE="${RACINE%/}"
@@ -61,8 +61,9 @@ echo "== 3/4 Envoi vers $HOTE"
 command -v lftp >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq lftp >/dev/null; }
 export LFTP_PASSWORD="$MDP"; unset MDP
 envoi() {  # $1 = adresse (sftp://… ou ftp://…), $2 = réglages lftp
-  lftp -c "set net:max-retries 2; set net:timeout 20; set sftp:auto-confirm yes; $2
+  lftp -c "set net:max-retries 2; set net:timeout 20; set net:reconnect-interval-base 2; set sftp:auto-confirm yes; $2
 open --env-password -u '$UTIL' '$1'
+mkdir -p -f '$RACINE' manat-donnees
 mirror -R --no-perms --parallel=4 '$T/www' '$RACINE'
 mirror -R --no-perms --parallel=4 '$T/manat-donnees' 'manat-donnees'"
 }
