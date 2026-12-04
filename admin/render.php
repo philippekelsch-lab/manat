@@ -4,7 +4,11 @@
    En ligne de commande, « php render.php --init » crée le contenu de départ ou régénère les pages. */
 declare(strict_types=1);
 
-define('MANAT_DATA', getenv('MANAT_DATA') ?: '/var/lib/manat');
+// Données (textes, demandes, bons…) hors de la partie publique :
+// le dossier « manat-donnees » à côté du dossier du site s'il existe, sinon /var/lib/manat (VPS).
+// Sur l'hébergement OVH : ~/manat-donnees, à côté de ~/www.
+define('MANAT_DATA', getenv('MANAT_DATA') ?: (is_dir(dirname(__DIR__, 2) . '/manat-donnees') ? dirname(__DIR__, 2) . '/manat-donnees' : '/var/lib/manat'));
+if (!is_dir(MANAT_DATA . '/demandes')) foreach (['sauvegardes', 'demandes', 'limites'] as $d) @mkdir(MANAT_DATA . "/$d", 0750, true);
 define('MANAT_WEB', dirname(__DIR__));
 const MANAT_PHOTOS = [
   'logo-manat'       => ['Logo', 'png', 600],

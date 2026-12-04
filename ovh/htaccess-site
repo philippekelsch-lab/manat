@@ -1,0 +1,35 @@
+# Site MaNat sur l'hébergement OVH (Apache). Remplace la configuration nginx du VPS.
+# Copié en ~/www/.htaccess par demenager-vers-ovh.sh
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+
+RewriteEngine On
+
+# Adresse unique : https://DOMAINE_PRINCIPAL (en HTTPS, sans www).
+# Tous les autres noms branchés sur l'hébergement (www, .com, manat-poterie…) y renvoient, page par page.
+# (le nom du domaine principal est écrit ici par demenager-vers-ovh.sh)
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{HTTP_HOST} !^DOMAINE_PRINCIPAL_RE$ [NC]
+RewriteRule ^ https://DOMAINE_PRINCIPAL%{REQUEST_URI} [R=301,L]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# Formulaires publics (devis, inscriptions) et back-office
+RewriteRule ^envoyer$ admin/envoyer.php [END]
+RewriteRule ^admin$ https://%{HTTP_HOST}/admin/ [R=301,L]
+RewriteRule ^admin/$ admin/index.php [END]
+
+# Tout le reste du dossier admin, les fichiers PHP, temporaires et cachés : interdits
+RewriteRule ^admin/. - [F]
+RewriteRule \.(php|tmp|ovhconfig)$ - [F]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule (^|/)\. - [F]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options nosniff
+  <FilesMatch "\.(html|jpe?g|png)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
